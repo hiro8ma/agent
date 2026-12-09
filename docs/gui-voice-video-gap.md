@@ -67,7 +67,7 @@
 **根拠**:
 - `core/types.ts:33-36` — Message 型は text/toolCall のみ、audio なし
 - `core/providers/*.ts` — audio parameter 引き受け機構なし、multimodal API 呼び出し未対応
-- CLI (`bin/repo-reader.ts:10-23`) — テキスト引数パーサのみ、audio ファイルフラグなし
+- CLI (`bin/repo-reader.ts:11-24`) — テキスト引数パーサのみ、audio ファイルフラグなし
 - WebSocket / WebRTC、VAD、barge-in 関連コード 0 行
 
 **優先 Top 2 ギャップ**:
@@ -79,7 +79,7 @@
 **根拠**:
 - `core/types.ts:33-36` — Message は text のみ、vision content なし
 - `cli/tools/readFile.ts:1-66` — text ファイルのみ、画像 / 動画パース未対応
-- `bin/repo-reader.ts:10-24` — `--path` フラグのみ、`--image` / `--video` なし
+- `bin/repo-reader.ts:11-25` — `--path` フラグのみ、`--image` / `--video` なし
 - `core/providers/anthropic.ts:36-68` — image_source mapping なし、multimodal input 処理なし
 
 **優先 Top 2 ギャップ**:

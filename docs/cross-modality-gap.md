@@ -39,7 +39,7 @@ agent/ts と隣接する mcp サーバー群を **「複数モダリティ・複
 **根拠**:
 - `cli/agent.ts:31-35` — 各 `run()` 呼び出しで `messages` を再初期化、永続化層なし
 - `core/types.ts` — Message / Tool / ToolCall 型は定義されるも **session ID 概念ゼロ**
-- `agents/repo-reader/runner.ts:17-33` — 単発実行で `messages[]` は毎回ローカルメモリ
+- `agents/repo-reader/runner.ts:21-37` — 単発実行で `messages[]` は毎回ローカルメモリ
 
 **優先 Top 2 ギャップ**:
 1. **Session Manager** (`cli/session.ts` 新規 + `agent.ts` 拡張 / **6h**) — user_id / session_id / messages persistence を JSON/SQLite で実装

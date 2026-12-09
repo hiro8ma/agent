@@ -81,7 +81,7 @@
 ### 2. 発見可能性（Discoverability）と onboarding — 🟡 部分的
 
 **根拠**:
-- 起動時説明: `bin/repo-reader.ts:26-42` で `--help` のみ。起動メッセージ・デフォルト example なし
+- 起動時説明: `bin/repo-reader.ts:27-45` で `--help` のみ。起動メッセージ・デフォルト example なし
 - slash command: なし（`--help` フラグのみ）
 - Example prompts・suggestion chip: なし
 - README.md: `ts/README.md:27-41` に使い方あり、具体例疎（「`bun run bin/repo-reader.ts --path .`」のみ）
@@ -108,7 +108,7 @@
 | 観点 | 判定 | 根拠 | Top 2 ギャップ（推定工数） |
 |---|---|---|---|
 | 信頼性・透明性 | 🟡 部分的 | `cli/agent.ts:42-43` ステップ数のみ、`cli/agent.ts:96, 105` error string 返却 | Tool 前通知 + streaming (4h) / エラー UI (3h) |
-| 発見可能性 | 🟡 部分的 | `bin/repo-reader.ts:26-42` `--help` のみ、slash command なし | Tool 一覧 + example (2h) / Slash command (5h) |
+| 発見可能性 | 🟡 部分的 | `bin/repo-reader.ts:27-45` `--help` のみ、slash command なし | Tool 一覧 + example (2h) / Slash command (5h) |
 | 記憶 | ❌ ない | `cli/agent.ts:31-91` Message 管理あるが表示・永続化なし | Session 管理 (6h) / 履歴永続化 (4h) |
 
 ## 本回固有の実装ギャップ（既存 doc 非重複）
