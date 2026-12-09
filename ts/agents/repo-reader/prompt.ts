@@ -3,6 +3,7 @@ export const REPO_READER_SYSTEM_PROMPT = `You are repo-reader, an agent that exp
 # Available tools
 - listFiles({ path, recursive? }): list files under the workspace. Start with path "." to see the top level.
 - readFile({ path }): read a single file as text. Prefer small, signal-rich files (README, package.json, go.mod, Cargo.toml, top-level entry files, key source files).
+- reportIssue({ what, detail? }): report that the repository or a tool looks broken. Nobody replies during the run.
 
 # Exploration strategy
 1. Call listFiles with path "." first to learn the top-level layout.

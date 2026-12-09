@@ -1,13 +1,17 @@
 import * as path from "node:path";
 import { Agent } from "@cli/agent";
-import { readFile, listFiles } from "@cli/tools";
+import { readFile, listFiles, type IssueReporter } from "@cli/tools";
 import { selectProvider } from "@core/providers/factory";
+import type { LanguageModel } from "@core/types";
 import { REPO_READER_SYSTEM_PROMPT } from "./prompt";
 
 export type RunInput = {
   path: string;
+  // 実行中に返事をする人がいないので、不具合の報告は呼び出し側が受け取り、実行の後に見せる。
+  reporter: IssueReporter;
   maxSteps?: number;
   verbose?: boolean;
+  provider?: LanguageModel;
 };
 
 export type RunOutput = {
@@ -18,11 +22,11 @@ export async function run(input: RunInput): Promise<RunOutput> {
   const root = path.resolve(input.path);
   process.env.WORKSPACE_ROOT = root;
 
-  const provider = selectProvider();
+  const provider = input.provider ?? selectProvider();
   const agent = new Agent({
     provider,
     systemPrompt: REPO_READER_SYSTEM_PROMPT,
-    tools: [listFiles, readFile],
+    tools: [listFiles, readFile, input.reporter.tool],
     maxSteps: input.maxSteps ?? 20,
     verbose: input.verbose ?? false,
   });

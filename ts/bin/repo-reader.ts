@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 import { run } from "@agents/repo-reader/runner";
+import { createIssueReporter, formatIssueReports } from "@cli/tools";
 
 type Args = {
   path?: string;
@@ -34,6 +35,8 @@ Options:
   --verbose, -v  Print step / tool trace to stderr
   --help, -h     Show this message
 
+Issues the agent reports with reportIssue are printed to stderr after the run.
+
 Environment:
   ANTHROPIC_API_KEY  Required.
   LLM_PROVIDER       Default: anthropic
@@ -57,16 +60,21 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
+  const reporter = createIssueReporter();
   try {
     const out = await run({
       path: args.path,
+      reporter,
       ...(args.verbose ? { verbose: true } : {}),
     });
     console.log(out.summary);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     console.error(`error: ${msg}`);
-    process.exit(1);
+    process.exitCode = 1;
+  } finally {
+    const issues = formatIssueReports(reporter.reports());
+    if (issues) console.error(issues);
   }
 }
 

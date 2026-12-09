@@ -7,6 +7,7 @@
 - `Agent` クラス（`run` / `streamRun` メソッド）
 - 思考ループ（`while step < maxSteps`、`finishReason` 判定、`tool_use` 不在で終了）
 - 標準 Tool 群（readFile / writeFile / editFile / listFiles / grep / execCommand / gitClone 等）
+- 無人の実行で、課題や環境の不具合を人に残す reportIssue（毎回同じ受け取りの文を返し、同じ対象の報告は回数でまとめる）
 - サンドボックス（bwrap / Docker / なし、を選択可能）
 - Context compaction（sliding window / summarization）
 
@@ -28,6 +29,7 @@ cli/
 │   ├── listFiles.ts
 │   ├── grep.ts
 │   ├── execCommand.ts
+│   ├── reportIssue.ts
 │   └── gitClone.ts
 └── index.ts
 ```
