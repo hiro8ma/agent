@@ -55,7 +55,7 @@
 **根拠**:
 - `core/types.ts:10-17` — `Tool.parameters` は raw JSON Schema、zod 依存なし（package.json に zod あるが未使用）
 - `core/generate.ts` — `generateText()` はテキスト string 返却のみ、構造化 response 型なし
-- `cli/agent.ts:52-69` — テキスト + toolCall の union のみ、React component / table / form template なし
+- `cli/agent.ts:74-91` — テキスト + toolCall の union のみ、React component / table / form template なし
 - Vercel AI SDK 相当の `streamObject()` / `generateObject()` 未実装
 
 **優先 Top 2 ギャップ**:
@@ -96,7 +96,7 @@
 
 | 観点 | 判定 | 根拠 | Top 2 ギャップ（推定工数） |
 |---|---|---|---|
-| **ジェネレーティブ UI** | ❌ ない | `core/types.ts:10-17` raw schema、`cli/agent.ts:52-69` テキストのみ、streaming 層なし | zod/JSON Schema 統合 (5h) / streaming + template (7h) |
+| **ジェネレーティブ UI** | ❌ ない | `core/types.ts:10-17` raw schema、`cli/agent.ts:74-91` テキストのみ、streaming 層なし | zod/JSON Schema 統合 (5h) / streaming + template (7h) |
 | **音声インターフェース** | ❌ ない | `core/types.ts:33-36` text-only、provider audio 未対応、CLI audio flag なし | Audio Message + STT/TTS 抽象 (6h) / WebSocket + VAD (12h) |
 | **マルチモーダル入力** | ❌ ない | Message vision なし、readFile text 限定、provider vision mapping なし | Vision Message + image/video Tool (5h) / multimodal provider (6h) |
 

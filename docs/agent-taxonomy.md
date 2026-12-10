@@ -66,7 +66,7 @@
 | 実装 | 学習（メモリ / RAG） | 意思決定（Tool ループ） | 自律行動（書き込み / 多段 / HITL） |
 |---|---|---|---|
 | ts repo-reader | 🟡 会話履歴あり、RAG なし | ✅ listFiles / readFile の Tool ループ（`cli/agent.ts`） | 🔴 read 系 2 tool のみ配線、write / exec なし |
-| ts Core / CLI 基盤 | 🟡 messages 管理あり | ✅ Provider 抽象 + Tool 定義 + maxSteps | 🟡 writeFile tool は存在するが repo-reader 未配線、Action 層 HITL / Sandbox 未着手（ts-phase3） |
+| ts Core / CLI 基盤 | 🟡 messages 管理あり | ✅ Provider 抽象 + Tool 定義 + maxSteps | 🟡 writeFile tool と承認の関門（`AgentConfig.approve`）はあるが repo-reader 未配線、承認の UI / Sandbox 未着手（ts-phase3） |
 | langchain search_agent | ✅ Chroma + embeddings + retriever（RAG 完備） | ✅ `create_react_agent` の ReAct ループ | 🔴 read（検索）のみ、書き込みなし |
 | langchain web_researcher | 🟡 MemorySaver checkpointer（スレッド継続）、RAG なし | ✅ web_search + write_file の ReAct ループ | ✅ write 前 `interrupt` で HITL 承認、CLI / GUI 両方で resume |
 | langchain doc_reader | 🟡 会話履歴 | ✅ ReAct ループ | 🔴 要約のみ |
@@ -86,6 +86,6 @@
 
 langchain が HITL（web_researcher）と RAG（search_agent）の参照実装を既に持つ。これを他エコシステムへ横展開すると 2 軸 × 複数実装の比較が完成する。
 
-1. **ts repo-reader への writeFile 配線 + HITL 承認（自律行動を初めて ✅ に）** writeFile tool は `cli/tools/` に既存。repo-reader へ配線し、`cli/agent.ts` のループに承認ゲート（ts-phase3 の `needsApproval`）を足すと、langchain web_researcher と同じ HITL パターンを TS フレームワーク非依存で再現できる。消費者 × 特化を深化させる
+1. **ts repo-reader への writeFile 配線 + HITL 承認（自律行動を初めて ✅ に）** writeFile tool は `cli/tools/` に既存。`cli/agent.ts` のループの承認ゲート（`AgentConfig.approve`）は入った。repo-reader へ配線して承認する側を渡すと、langchain web_researcher と同じ HITL パターンを TS フレームワーク非依存で再現できる。消費者 × 特化を深化させる
 2. **mastra への tool + memory 追加（消費者 × 汎用の空白を埋める）** assistant に Mastra の createTool / `@mastra/memory` を載せ、langchain web_researcher と同一ユースケース（Web 調査 → レポート）を Mastra 標準構造で実装する。「フレームワークが HITL / memory をどう抽象化するか」を langchain と直接比較できる
 3. **ts / mastra への RAG（retriever tool）追加（学習の柱を全実装で揃える）** langchain search_agent の Chroma + retriever を ts / mastra にも実装し、retrieval の有無・フレームワーク差を横並びにする

@@ -56,8 +56,8 @@
 
 **根拠**:
 - `core/types.ts:68-70` — `LanguageModel` インタフェースは再利用可能設計 ✅
-- `cli/agent.ts:16-29` — Agent クラスは単一ループのみ、複数並列実行の仕組みなし ❌
-- `cli/agent.ts:71-79` — Tool 実行は順序実行（`for...of`）、並列化なし ❌
+- `cli/agent.ts:30-51` — Agent クラスは単一ループのみ、複数並列実行の仕組みなし ❌
+- `cli/agent.ts:93-101` — Tool 実行は順序実行（`for...of`）、並列化なし ❌
 - `README.md:17-38` — 3 層アーキテクチャは独立性を保持 ✅
 - Agent 間メッセージパッシング / context window 分離: 設計されていない ❌
 

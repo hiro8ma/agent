@@ -69,14 +69,14 @@
 ### 1. 信頼性・透明性の UX — 🟡 部分的
 
 **根拠**:
-- 思考プロセス可視化: `cli/agent.ts:42-43` で `[agent] step N/maxSteps` のみ。「考えています」「Tool を呼び出しています」「結果を統合しています」の段階的説明なし
-- Tool 呼び出し前表示: `cli/agent.ts:99` で実行後ログのみ。実行前の「これから tool_xxx を呼ぶ」告知なし
-- エラー説明: `cli/agent.ts:96, 105` で単なる error string 返却。代替策提示なし
+- 思考プロセス可視化: `cli/agent.ts:64-65` で `[agent] step N/maxSteps` のみ。「考えています」「Tool を呼び出しています」「結果を統合しています」の段階的説明なし
+- Tool 呼び出し前表示: `cli/agent.ts:121` で実行後ログのみ。実行前の「これから tool_xxx を呼ぶ」告知なし
+- エラー説明: `cli/agent.ts:118, 133` で単なる error string 返却。代替策提示なし
 - Progress indicator: ステップ数のみ、streaming チャンク表示・% 進捗なし（`core/types.ts:68-70` に `doStream` 予定も未実装）
 
 **優先 Top 2 ギャップ**:
 1. **Tool 呼び出し前通知 + streaming メッセージ** (`cli/agent.ts` + `core/types.ts` / **4h**) — Tool 実行前に「Tool xxx(引数) を実行します」を表示、実行結果を逐次ストリーミング
-2. **エラーハンドリング UI** (`cli/agent.ts:101-107` / **3h**) — 失敗時に「Tool xxx で失敗（理由: yyy）、代わりに zzz を試します」の提示
+2. **エラーハンドリング UI** (`cli/agent.ts:129-135` / **3h**) — 失敗時に「Tool xxx で失敗（理由: yyy）、代わりに zzz を試します」の提示
 
 ### 2. 発見可能性（Discoverability）と onboarding — 🟡 部分的
 
@@ -94,8 +94,8 @@
 ### 3. コンテキスト・記憶の UX — ❌ ない
 
 **根拠**:
-- ターン数・履歴長表示: なし。`cli/agent.ts:31-91` で Message[] 管理するも表示機構なし
-- 履歴クリア・セッション開始: なし。各 `agent.run()` 呼び出しで messages 再初期化（`cli/agent.ts:32-35`）、実質 REPL なし
+- ターン数・履歴長表示: なし。`cli/agent.ts:53-113` で Message[] 管理するも表示機構なし
+- 履歴クリア・セッション開始: なし。各 `agent.run()` 呼び出しで messages 再初期化（`cli/agent.ts:54-57`）、実質 REPL なし
 - 履歴永続化: なし（JSON/SQLite/file）
 - Memory に保存機能: なし
 
@@ -107,9 +107,9 @@
 
 | 観点 | 判定 | 根拠 | Top 2 ギャップ（推定工数） |
 |---|---|---|---|
-| 信頼性・透明性 | 🟡 部分的 | `cli/agent.ts:42-43` ステップ数のみ、`cli/agent.ts:96, 105` error string 返却 | Tool 前通知 + streaming (4h) / エラー UI (3h) |
+| 信頼性・透明性 | 🟡 部分的 | `cli/agent.ts:64-65` ステップ数のみ、`cli/agent.ts:118, 133` error string 返却 | Tool 前通知 + streaming (4h) / エラー UI (3h) |
 | 発見可能性 | 🟡 部分的 | `bin/repo-reader.ts:27-45` `--help` のみ、slash command なし | Tool 一覧 + example (2h) / Slash command (5h) |
-| 記憶 | ❌ ない | `cli/agent.ts:31-91` Message 管理あるが表示・永続化なし | Session 管理 (6h) / 履歴永続化 (4h) |
+| 記憶 | ❌ ない | `cli/agent.ts:53-113` Message 管理あるが表示・永続化なし | Session 管理 (6h) / 履歴永続化 (4h) |
 
 ## 本回固有の実装ギャップ（既存 doc 非重複）
 

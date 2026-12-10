@@ -27,12 +27,12 @@
 - `GenerateParams` に `signal?: AbortSignal` のみで AsyncIterable streaming なし
 - `core/providers/*.ts` の `doGenerate` は Promise<Result> のみ、streaming メソッドなし
 - 単一モデル選択のみ（`selectProvider()` で固定）、cascade routing 未実装
-- Agent ループに `maxSteps` あり（`cli/agent.ts:40-84`）も単一 API 呼び出しのタイムアウトなし、signal の actual usage なし
-- Tool 実行後に次の生成を同期待機（`cli/agent.ts:71-79`）、speculative tool use なし
+- Agent ループに `maxSteps` あり（`cli/agent.ts:62-106`）も単一 API 呼び出しのタイムアウトなし、signal の actual usage なし
+- Tool 実行後に次の生成を同期待機（`cli/agent.ts:93-101`）、speculative tool use なし
 
 ### 2. 拡張性（リソース最適化）— ❌ ない
 
-- Tool 呼び出しが順次実行（`cli/agent.ts:71-79` の `for (const call of toolCalls)`）、`Promise.all()` なし
+- Tool 呼び出しが順次実行（`cli/agent.ts:93-101` の `for (const call of toolCalls)`）、`Promise.all()` なし
 - Anthropic SDK の `cache_control` オプション未使用、キャッシュヘッダなし
 - `maxTokens` パラメータあり（デフォルト 4096）も累積使用量 tracking / 予算超過検知なし
 - README の「Context compaction」は予定項目（`cli/README.md:22`、`manageContext.ts` 存在せず）
@@ -40,15 +40,15 @@
 ### 3. 信頼性（ロバスト性）— 🟡 部分的
 
 **載っているもの**:
-- `maxSteps` 制御（`cli/agent.ts:40`）
-- `finishReason==stop` 判定（`cli/agent.ts:81`）
-- Tool なし → 終了（`cli/agent.ts:58`）
+- `maxSteps` 制御（`cli/agent.ts:62`）
+- `finishReason==stop` 判定（`cli/agent.ts:103`）
+- Tool なし → 終了（`cli/agent.ts:80`）
 - Tool 引数の型チェック + ファイルサイズ制限 1 MB + ディレクトリトラバーサル検知
 
 **載っていないもの**:
 - 同一 Tool 連続呼び出し検知なし、Tool 単体のタイムアウト制御なし
 - `LLMApiError.retryable` プロパティあり（`core/types.ts:90-91`）も実装側で使用されない
-- 構造化 error handling（Result 型）なし、silent fail あり（`cli/agent.ts:105` で error string 返却）
+- 構造化 error handling（Result 型）なし、silent fail あり（`cli/agent.ts:133` で error string 返却）
 - モデル出力の構造検証なし、prompt injection 対策なし
 - `.test.ts` ゼロ、eval ハーネスゼロ
 
@@ -61,7 +61,7 @@
 - Agent ループで token usage 集計されない（`playground/simple-call.ts` で手動出力のみ）
 - USD 計算なし、price list なし
 - cache hit ratio tracking なし（cache_control 未実装）
-- console.error でステップ出力のみ（`cli/agent.ts:42-43`）、JSON ログ / structured logging / trace なし
+- console.error でステップ出力のみ（`cli/agent.ts:64-65`）、JSON ログ / structured logging / trace なし
 
 ## 総合評価
 

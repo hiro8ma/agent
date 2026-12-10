@@ -37,7 +37,7 @@ agent/ts と隣接する mcp サーバー群を **「複数モダリティ・複
 ### 1. Session 永続化 (agent/ts) — ❌ ない
 
 **根拠**:
-- `cli/agent.ts:31-35` — 各 `run()` 呼び出しで `messages` を再初期化、永続化層なし
+- `cli/agent.ts:53-57` — 各 `run()` 呼び出しで `messages` を再初期化、永続化層なし
 - `core/types.ts` — Message / Tool / ToolCall 型は定義されるも **session ID 概念ゼロ**
 - `agents/repo-reader/runner.ts:21-37` — 単発実行で `messages[]` は毎回ローカルメモリ
 
@@ -74,7 +74,7 @@ agent/ts と隣接する mcp サーバー群を **「複数モダリティ・複
 
 | 観点 | 判定 | 根拠 (file:line) | Top 2 ギャップ（工数 h） |
 |---|---|---|---|
-| **Session 永続化** | ❌ | `agent/ts/cli/agent.ts:31-35` 毎回初期化 | session.ts (6h) / TTL lifecycle (4h) |
+| **Session 永続化** | ❌ | `agent/ts/cli/agent.ts:53-57` 毎回初期化 | session.ts (6h) / TTL lifecycle (4h) |
 | **Memory 機構** | ✅ | `mcp/memory/memory_server.py:1-400` 実装済み | Cross-client namespace (3h) / Session scope (2h) |
 | **Cross-client 連携** | 🟡 | `mcp/agent/mcp_agent.py` 存在も `agent/ts` 統合なし | MCP memory delegate (8h) / Shared ID (5h) |
 

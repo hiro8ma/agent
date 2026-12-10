@@ -7,8 +7,6 @@ import {
   resolveInWorkspace,
 } from "./workspace";
 
-// needsApproval: true。破壊的操作なので、HITL 承認（phase3）が入るまでは
-// 呼び出し側が承認フローを差し込む前提で扱う。
 export const writeFile: Tool = {
   name: "writeFile",
   description:
