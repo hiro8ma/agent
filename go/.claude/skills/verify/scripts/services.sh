@@ -12,7 +12,10 @@ launch() {
 }
 
 start() {
-  local port busy=0
+  local cmd port busy=0
+  for cmd in buf jq lsof nc; do
+    command -v "$cmd" >/dev/null || { echo "NG: $cmd が無い" >&2; exit 1; }
+  done
   for port in "${PORTS[@]}"; do
     if lsof -nP -iTCP:"$port" -sTCP:LISTEN; then busy=1; fi
   done
