@@ -55,7 +55,7 @@
 **根拠**:
 - `core/types.ts:10-17` — `Tool.parameters` は raw JSON Schema、zod 依存なし（package.json に zod あるが未使用）
 - `core/generate.ts` — `generateText()` はテキスト string 返却のみ、構造化 response 型なし
-- `cli/agent.ts:74-91` — テキスト + toolCall の union のみ、React component / table / form template なし
+- `cli/agent.ts:88-113` — テキスト + toolCall の union のみ、React component / table / form template なし
 - Vercel AI SDK 相当の `streamObject()` / `generateObject()` 未実装
 
 **優先 Top 2 ギャップ**:
@@ -67,7 +67,7 @@
 **根拠**:
 - `core/types.ts:33-36` — Message 型は text/toolCall のみ、audio なし
 - `core/providers/*.ts` — audio parameter 引き受け機構なし、multimodal API 呼び出し未対応
-- CLI (`bin/repo-reader.ts:11-24`) — テキスト引数パーサのみ、audio ファイルフラグなし
+- CLI (`bin/repo-reader.ts:22-35`) — テキスト引数パーサのみ、audio ファイルフラグなし
 - WebSocket / WebRTC、VAD、barge-in 関連コード 0 行
 
 **優先 Top 2 ギャップ**:
@@ -79,7 +79,7 @@
 **根拠**:
 - `core/types.ts:33-36` — Message は text のみ、vision content なし
 - `cli/tools/readFile.ts:1-66` — text ファイルのみ、画像 / 動画パース未対応
-- `bin/repo-reader.ts:11-25` — `--path` フラグのみ、`--image` / `--video` なし
+- `bin/repo-reader.ts:22-36` — `--path` フラグのみ、`--image` / `--video` なし
 - `core/providers/anthropic.ts:36-68` — image_source mapping なし、multimodal input 処理なし
 
 **優先 Top 2 ギャップ**:
@@ -96,7 +96,7 @@
 
 | 観点 | 判定 | 根拠 | Top 2 ギャップ（推定工数） |
 |---|---|---|---|
-| **ジェネレーティブ UI** | ❌ ない | `core/types.ts:10-17` raw schema、`cli/agent.ts:74-91` テキストのみ、streaming 層なし | zod/JSON Schema 統合 (5h) / streaming + template (7h) |
+| **ジェネレーティブ UI** | ❌ ない | `core/types.ts:10-17` raw schema、`cli/agent.ts:88-113` テキストのみ、streaming 層なし | zod/JSON Schema 統合 (5h) / streaming + template (7h) |
 | **音声インターフェース** | ❌ ない | `core/types.ts:33-36` text-only、provider audio 未対応、CLI audio flag なし | Audio Message + STT/TTS 抽象 (6h) / WebSocket + VAD (12h) |
 | **マルチモーダル入力** | ❌ ない | Message vision なし、readFile text 限定、provider vision mapping なし | Vision Message + image/video Tool (5h) / multimodal provider (6h) |
 

@@ -49,7 +49,7 @@
 ### 1. Human-in-the-Loop (HITL) — 🟡 部分的（承認の関門のみ）
 
 **根拠**:
-- `core/types.ts:16` の `needsApproval?: boolean` は `cli/agent.ts:123-128` の関門で強制する。`AgentConfig.approve` が許可した呼び出しだけを実行し、approve なしに渡すと Agent を作れない
+- `core/types.ts:16` の `needsApproval?: boolean` は `cli/agent.ts:141-146` の関門で強制する。`AgentConfig.approve` が許可した呼び出しだけを実行し、approve なしに渡すと Agent を作れない
 - 承認する側の UI（標準入力での確認 / Slack のボタンなど）はなく、承認が要る Tool を渡しているエージェントもない
 - フィードバック受付（thumbs / コメント / カテゴリ）の型・永続化機構ゼロ
 - golden dataset 生成パイプラインなし
@@ -79,8 +79,8 @@
 
 **根拠**:
 - Cost: `core/providers/*.ts` で `usage` 返却のみ（`anthropic.ts:129-137`）、token 集計 / USD 計算 / cache hit ratio なし
-- Quality: 出力構造検証なし、`finishReason` 集計なし（`cli/agent.ts:103` でチェック後に捨てる）、retries 率ゼロ
-- Latency: TTFT / TPOT / e2e 計測なし、console.error でステップ出力のみ（`cli/agent.ts:64-65`）
+- Quality: 出力構造検証なし、`finishReason` 集計なし（`cli/agent.ts:99-107` で呼び出し側に返すだけ）、retries 率ゼロ
+- Latency: TTFT / TPOT / e2e 計測なし、console.error でステップ出力のみ（`cli/agent.ts:78-79`）
 - Tool 実行: tool 選択正答率（golden 比較）なし、引数妥当性検証なし
 - ログ: JSON 構造化ログなし、OTel format なし、dashboard connector なし
 
@@ -94,9 +94,9 @@
 
 | 観点 | 判定 | 根拠（file:line） | Top 2 ギャップ（推定工数） |
 |---|---|---|---|
-| HITL | 🟡 部分的 | `core/types.ts:16` を `cli/agent.ts:123-128` の関門で強制、承認の UI とフィードバックはなし | ① Tool 承認 gate + feedback 収集 (12h)、② feedback → golden pipeline (8h) |
+| HITL | 🟡 部分的 | `core/types.ts:16` を `cli/agent.ts:141-146` の関門で強制、承認の UI とフィードバックはなし | ① Tool 承認 gate + feedback 収集 (12h)、② feedback → golden pipeline (8h) |
 | Progressive Rollout | 🟡 部分的 | `factory.ts:11-32` env-based model select のみ、`action/README.md:27-33` 記述のみ | ① env 別 config + feature flag (8h)、② canary + shadow (15h) |
-| KPI 監視 | ❌ | `anthropic.ts:129-137` usage 返却のみ、`cli/agent.ts:64-65` console.error のみ | ① metrics + OTel logging (10h)、② dashboard + regression (12h) |
+| KPI 監視 | ❌ | `anthropic.ts:129-137` usage 返却のみ、`cli/agent.ts:78-79` console.error のみ | ① metrics + OTel logging (10h)、② dashboard + regression (12h) |
 
 ## 本回固有の実装ギャップ（既存 doc 非重複）
 
