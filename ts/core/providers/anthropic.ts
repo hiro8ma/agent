@@ -9,7 +9,11 @@ import type {
   ToolCall,
   Usage,
 } from "../types";
-import { LLMApiError, StructuredOutputError } from "../types";
+import {
+  DEFAULT_MAX_TOKENS,
+  LLMApiError,
+  StructuredOutputError,
+} from "../types";
 
 export type AnthropicConfig = {
   apiKey?: string;
@@ -29,9 +33,14 @@ function mapFinishReason(
     case "tool_use":
       return "tool_calls";
     case "max_tokens":
+    case "model_context_window_exceeded":
       return "length";
+    case "refusal":
+      return "content_filter";
+    case "schema_enforcement_failed":
+      return "error";
     default:
-      return "stop";
+      return "unknown";
   }
 }
 
@@ -134,7 +143,7 @@ class AnthropicLanguageModel implements LanguageModel {
       const response = await this.client.messages.create(
         {
           model: this.model,
-          max_tokens: params.maxTokens ?? 4096,
+          max_tokens: params.maxTokens ?? DEFAULT_MAX_TOKENS,
           ...(system ? { system } : {}),
           messages: mapMessages(rest),
           ...(params.temperature !== undefined
@@ -162,6 +171,7 @@ class AnthropicLanguageModel implements LanguageModel {
       const result: GenerateTextResult = {
         text,
         finishReason: mapFinishReason(response.stop_reason),
+        rawFinishReason: response.stop_reason ?? undefined,
         usage: mapUsage(response.usage),
       };
       if (toolCalls.length > 0) result.toolCalls = toolCalls;
@@ -190,7 +200,7 @@ class AnthropicLanguageModel implements LanguageModel {
       const response = await this.client.messages.create(
         {
           model: this.model,
-          max_tokens: params.maxTokens ?? 4096,
+          max_tokens: params.maxTokens ?? DEFAULT_MAX_TOKENS,
           ...(system ? { system } : {}),
           messages: mapMessages(rest),
           ...(params.temperature !== undefined
@@ -209,6 +219,15 @@ class AnthropicLanguageModel implements LanguageModel {
         },
         params.signal ? { signal: params.signal } : undefined,
       );
+
+      if (response.stop_reason === "refusal") {
+        return {
+          data: undefined,
+          refusal: response.stop_details?.explanation || "no explanation given",
+          finishReason: "content_filter",
+          usage: mapUsage(response.usage),
+        };
+      }
 
       for (const block of response.content) {
         if (block.type === "tool_use" && block.name === toolName) {

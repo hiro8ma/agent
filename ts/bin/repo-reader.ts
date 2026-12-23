@@ -1,6 +1,17 @@
 #!/usr/bin/env bun
-import { run } from "@agents/repo-reader/runner";
+import { run, type RunOutput } from "@agents/repo-reader/runner";
 import { createIssueReporter, formatIssueReports } from "@cli/tools";
+
+const STOPPED_EARLY: Record<
+  Exclude<RunOutput["finishReason"], "stop">,
+  string
+> = {
+  length: "the output reached a token limit and is cut off",
+  max_steps: "the agent used up its steps while still calling tools",
+  content_filter: "the model refused, so there is no brief",
+  error: "the model returned an invalid response",
+  unknown: "the model gave a stop reason this version cannot handle",
+};
 
 type Args = {
   path?: string;
@@ -37,6 +48,11 @@ Options:
 
 Issues the agent reports with reportIssue are printed to stderr after the run.
 
+Exit status:
+  0  The model finished. The brief is on stdout.
+  1  The run failed or stopped before finishing. The reason is on stderr, and
+     any text on stdout is partial.
+
 Environment:
   ANTHROPIC_API_KEY  Required.
   LLM_PROVIDER       Default: anthropic
@@ -67,7 +83,16 @@ async function main(): Promise<void> {
       reporter,
       ...(args.verbose ? { verbose: true } : {}),
     });
-    console.log(out.summary);
+    if (out.summary) console.log(out.summary);
+    if (out.finishReason !== "stop") {
+      const reason = [out.finishReason, out.rawFinishReason]
+        .filter(Boolean)
+        .join(", ");
+      console.error(
+        `error: stopped before finishing (${reason}): ${STOPPED_EARLY[out.finishReason]}`,
+      );
+      process.exitCode = 1;
+    }
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     console.error(`error: ${msg}`);
