@@ -3,11 +3,12 @@
 set -euo pipefail
 
 PORTS=(29912 29920 29930 29940)
+BIN=$PWD/bin/verify
 
 launch() {
   local name=$1
   shift
-  env "$@" nohup "$RUN/bin/$name" >"$RUN/$name.log" 2>&1 &
+  env "$@" nohup "$BIN/$name" >"$RUN/$name.log" 2>&1 &
   echo $! >"$RUN/$name.pid"
 }
 
@@ -25,8 +26,7 @@ start() {
   fi
 
   RUN=$(mktemp -d "$(cd "${TMPDIR:-/tmp}" && pwd)/agent-verify.XXXXXX")
-  mkdir "$RUN/bin"
-  go build -o "$RUN/bin/" ./cmd/conversation-server ./cmd/knowledge-server ./cmd/action-server ./cmd/ops-demo-agent
+  go build -o "$BIN/" ./cmd/conversation-server ./cmd/knowledge-server ./cmd/action-server ./cmd/ops-demo-agent
 
   launch conversation-server CONVERSATION_PORT=29920 CONVERSATION_DSN="file:$RUN/conversation.db"
   launch knowledge-server KNOWLEDGE_PORT=29930
@@ -69,8 +69,9 @@ call() {
   { buf curl --schema proto ${headers[@]+"${headers[@]}"} -d "$3" "http://127.0.0.1:$port/$2" 2>&1 || true; } | jq -c .
 }
 
-# 応答には出ないツールの結果を、ops-demo-agent の trace から読む。
+# 応答には出ないツールの結果を、ops-demo-agent の trace から読む。trace は遅れて書かれるので少し待つ。
 tools() {
+  sleep 1
   jq -r 'select((.Name? // "") | startswith("execute_tool "))
     | .Name + " " + (.Attributes[] | select(.Key == "gcp.vertex.agent.tool_response") | .Value.Value)' \
     "$1/ops-demo-agent.log"
@@ -81,7 +82,7 @@ stop() {
   for pid_file in "$1"/*.pid; do
     pid=$(cat "$pid_file")
     case "$(ps -o command= -p "$pid" 2>/dev/null)" in
-      "$1/bin/"*) kill -TERM "$pid" && echo "stopped $(basename "$pid_file" .pid)" ;;
+      "$BIN/"*) kill -TERM "$pid" && echo "stopped $(basename "$pid_file" .pid)" ;;
     esac
   done
 }
