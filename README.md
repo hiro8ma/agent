@@ -6,7 +6,7 @@ AI エージェントの実装を複数言語・複数フレームワークで�
 
 このリポは **アプリ/推論レイヤー（MCP クライアント側）**。AI エージェント本体（LLM 呼び出し / Tool Dispatch ループ / 会話履歴 / プロンプト管理）を各言語・各フレームワークで実装する。
 
-消費機構はこのリポに集約する — ローカル tool（write_file / grep 等）、直接 API tool（Tavily 等）、そして **MCP クライアント**（`python/langchain/agents/mcp_client/`、`MultiServerMCPClient` で [`../mcp/`](../mcp/) のサーバーに stdio 接続）。再利用可能な共有能力（MCP サーバー）は `../mcp/` に分離している。
+消費機構はこのリポに集約する — ローカル tool（write_file / grep 等）、直接 API tool（Tavily 等）、そして **MCP クライアント**（`python/langchain/agents/mcp_client/`、`MultiServerMCPClient` で [`../mcp/`](https://github.com/hiro8ma/mcp) のサーバーに stdio 接続）。再利用可能な共有能力（MCP サーバー）は `../mcp/` に分離している。
 
 ### 境界ルール（クライアント側）
 

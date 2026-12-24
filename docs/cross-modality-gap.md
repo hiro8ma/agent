@@ -28,7 +28,7 @@ agent/ts と隣接する mcp サーバー群を **「複数モダリティ・複
 - **OpenAI Apps SDK**: MCP server が `structuredContent` + `content` + inline HTML widget、**data tool と render tool を分離**
 - **Vercel AI SDK 3.0**: React Server Components で UI を LLM から stream
 - **Microsoft Adaptive Cards**: JSON を Teams / Outlook / Copilot で host 別 native UI に変換、**2026 に AI agent の構造化 response 標準**
-- **Intercom Fin / Zendesk omnichannel**: 会話履歴 + customer data + AI summary を agent に自動引き継ぎ、**「context 再構築させない」が CSAT 15-30% / FCR 20-35% 改善**
+- **Intercom Fin / Zendesk omnichannel**: 会話履歴 + customer data + AI summary を agent に自動引き継ぎ、**「context 再構築させない」が CSAT 15-30% / FCR 20-35% 改善**（出典の記事が404になり、数値は確かめ直せない）
 - **Stytch Web Bot Auth**: benign agent を暗号署名検証、**人間 + agent を同じ CIAM で扱う方向に収束**
 - **2026 の標準**: **MCP を identity / UI / context の共通 bus に据え、structured payload を host 側で native render しつつ CIAM が人間と agent を一元管理**
 
@@ -111,5 +111,5 @@ Production-ready なエージェント実装の全体像が見える。**Cross-m
 - [Build your ChatGPT UI – Apps SDK](https://developers.openai.com/apps-sdk/build/chatgpt-ui)
 - [Introducing AI SDK 3.0 (Vercel)](https://vercel.com/blog/ai-sdk-3-generative-ui)
 - [Adaptive Cards Overview (Microsoft)](https://learn.microsoft.com/en-us/adaptive-cards/)
-- [Zendesk omnichannel handoff (eesel AI)](https://www.eesel.ai/blog/zendesk-omnichannel-handoff)
+- Zendesk omnichannel handoff (eesel AI)（2026-12-24 時点で404、控えも見つからない）
 - [Auth0 vs WorkOS CIAM 2026 (SSOJet)](https://ssojet.com/blog/auth0-vs-workos-ciam-2026)

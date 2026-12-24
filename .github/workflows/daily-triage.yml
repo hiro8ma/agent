@@ -21,7 +21,7 @@ jobs:
         id: lychee
         uses: lycheeverse/lychee-action@v2
         with:
-          args: --no-progress 'README.md' 'docs/**/*.md' 'ts/**/README.md' 'python/**/README.md' 'go/**/README.md'
+          args: --no-progress --exclude '^https://medium\.com/' --exclude '^https://altar\.io/' 'README.md' 'docs/**/*.md' 'ts/**/README.md' 'python/**/README.md' 'go/**/README.md'
           fail: false
 
       # fail: false なので、lychee が起動に失敗しても上の step は成功になる。

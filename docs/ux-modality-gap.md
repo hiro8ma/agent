@@ -125,7 +125,7 @@
 - [Codegen Blog (AI Coding Agents 2026)](https://codegen.com/blog/best-ai-coding-agents/)
 - [Blink Blog (Best AI Coding Agents 2026)](https://blink.new/blog/best-ai-coding-agents-2026)
 - [Cartesia Sonic](https://cartesia.ai/sonic)
-- [Knightli (ChatGPT vs Claude Code vs Gemini Memory)](https://www.knightli.com/en/2026/05/07/chatgpt-claude-code-gemini-memory-comparison/)
+- [Knightli (ChatGPT vs Claude Code vs Gemini Memory)](https://web.archive.org/web/20260516211311/https://www.knightli.com/en/2026/05/07/chatgpt-claude-code-gemini-memory-comparison/)
 - [OpenAI Apps SDK UX Principles](https://developers.openai.com/apps-sdk/concepts/ux-principles)
 - [Smashing Magazine (Designing Agentic AI)](https://www.smashingmagazine.com/2026/02/designing-agentic-ai-practical-ux-patterns/)
 - [GetStream (Chat UX)](https://getstream.io/blog/chat-ux/)

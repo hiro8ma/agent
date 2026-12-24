@@ -89,7 +89,7 @@ python/
 |---|---|---|
 | search_agent | PDF を Chroma に索引して検索 Tool で回答 | 実装済 |
 | web_researcher | Web を Tavily で調べ HTML レポートを書き出す（書き込みは HITL 承認） | 実装済 |
-| mcp_client | 自作 [`mcp/`](../../../mcp/) サーバーに接続し tool を動的取得して実行 | 実装済 |
+| mcp_client | 自作 [`mcp/`](https://github.com/hiro8ma/mcp) サーバーに接続し tool を動的取得して実行 | 実装済 |
 | reflection | Plan→Generate→Reflect を 1 試行内で回す LangGraph グラフ | 実装済 |
 | reflexion | 試行をまたいで失敗を言語化・蓄積し次試行に注入する自己改善ループ | 実装済 |
 | repo_reader | OSS リポを読み解いて要約を生成 | 計画中 |
@@ -118,7 +118,7 @@ ts/ と同じエージェントを Python / LangChain で実装することで�
 
 ### mcp_client（agent/ ↔ mcp/ 連携）
 
-自作 MCP サーバー群 [`mcp/`](../../../mcp/) に `MultiServerMCPClient`（`langchain-mcp-adapters`）で接続し、`get_tools()` で tool を動的取得して LangGraph の `create_react_agent` にバインドして実行する。この 2 リポを繋ぐ初の統合。
+自作 MCP サーバー群 [`mcp/`](https://github.com/hiro8ma/mcp) に `MultiServerMCPClient`（`langchain-mcp-adapters`）で接続し、`get_tools()` で tool を動的取得して LangGraph の `create_react_agent` にバインドして実行する。この 2 リポを繋ぐ初の統合。
 
 接続先は read 系で副作用がなく API キー不要の `calc` サーバー（FastMCP, stdio）。各サーバーは独立した uv プロジェクトなので、`uv run --directory <server_dir> python <entrypoint>` で子プロセス起動する。`mcp/` の場所は `agent/` の隣を自動検出し、`.env` の `MCP_REPO_PATH` で上書きできる。
 
