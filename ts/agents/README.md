@@ -37,12 +37,12 @@ export async function run(input: RunInput): Promise<RunOutput> {
     tools: [readFile, listFiles],
     maxSteps: 20,
   })
-  const result = await agent.run(formatInputAsMessage(input))
-  return parseOutput(result)
+  const { text, finishReason } = await agent.run(formatInputAsMessage(input))
+  return { ...parseOutput(text), finishReason }
 }
 ```
 
-CLI / Action の両方から `run` 関数を呼び出す。エントリ側は引数パースと結果出力だけを担う。
+CLI / Action の両方から `run` 関数を呼び出す。エントリ側は引数パースと結果出力だけを担う。`finishReason` が `stop` でなければ途中で止まっているので、CLI は理由を標準エラーに出して終了コード1で終える。
 
 ## 計画中のエージェント
 

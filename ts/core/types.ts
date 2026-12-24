@@ -58,10 +58,15 @@ export type GenerateTextResult = {
     | "length"
     | "content_filter"
     | "tool_calls"
-    | "error";
+    | "error"
+    | "unknown";
+  rawFinishReason?: string | undefined;
   toolCalls?: ToolCall[];
   usage?: Usage;
 };
+
+// 出力が切れにくいよう大きく取るが、非 streaming なので Anthropic の SDK が送信を断る21,333超えにはしない。
+export const DEFAULT_MAX_TOKENS = 16_000;
 
 // generateText に渡すパラメータ
 export type GenerateParams = {

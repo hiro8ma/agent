@@ -1,4 +1,6 @@
+import { DEFAULT_MAX_TOKENS } from "@core/types";
 import type {
+  GenerateTextResult,
   LanguageModel,
   Message,
   Tool,
@@ -24,7 +26,17 @@ export type AgentConfig = {
   tools: Tool[];
   approve?: ApproveToolCall;
   maxSteps?: number;
+  maxTokens?: number;
   verbose?: boolean;
+};
+
+// finishReason が "stop" 以外のとき、text は止まるまでの文で、最終の答えではない。
+export type AgentResult = {
+  text: string;
+  finishReason:
+    | Exclude<GenerateTextResult["finishReason"], "tool_calls">
+    | "max_steps";
+  rawFinishReason?: string | undefined;
 };
 
 export class Agent {
@@ -33,6 +45,7 @@ export class Agent {
   private readonly tools: Tool[];
   private readonly approve: ApproveToolCall | undefined;
   private readonly maxSteps: number;
+  private readonly maxTokens: number;
   private readonly verbose: boolean;
 
   constructor(config: AgentConfig) {
@@ -47,10 +60,11 @@ export class Agent {
     this.tools = config.tools;
     this.approve = config.approve;
     this.maxSteps = config.maxSteps ?? 10;
+    this.maxTokens = config.maxTokens ?? DEFAULT_MAX_TOKENS;
     this.verbose = config.verbose ?? false;
   }
 
-  async run(userInput: string): Promise<string> {
+  async run(userInput: string): Promise<AgentResult> {
     const messages: Message[] = [
       { role: "system", content: this.systemPrompt },
       { role: "user", content: userInput },
@@ -68,7 +82,7 @@ export class Agent {
       const result = await this.provider.doGenerate({
         messages,
         tools: this.tools,
-        maxTokens: 4096,
+        maxTokens: this.maxTokens,
       });
 
       if (result.text) {
@@ -76,12 +90,20 @@ export class Agent {
       }
 
       const toolCalls = result.toolCalls ?? [];
+      const { finishReason, rawFinishReason } = result;
 
-      if (toolCalls.length === 0) {
-        if (result.text) {
-          messages.push({ role: "assistant", content: result.text });
-        }
-        break;
+      // Gemini は道具を呼ぶときも STOP を返すので、stop でも道具を実行して続ける。
+      const wantsTools =
+        finishReason === "tool_calls" || finishReason === "stop";
+
+      if (!wantsTools || toolCalls.length === 0) {
+        return {
+          // Anthropic は、拒否の途中までの出力を捨てるよう求めている。
+          text: finishReason === "content_filter" ? "" : lastText,
+          finishReason:
+            finishReason === "tool_calls" ? "unknown" : finishReason,
+          rawFinishReason,
+        };
       }
 
       messages.push({
@@ -99,17 +121,13 @@ export class Agent {
           content: toolResult,
         });
       }
-
-      if (result.finishReason === "stop") {
-        break;
-      }
     }
 
-    if (step >= this.maxSteps && this.verbose) {
+    if (this.verbose) {
       console.error(`[agent] reached maxSteps (${this.maxSteps})`);
     }
 
-    return lastText;
+    return { text: lastText, finishReason: "max_steps" };
   }
 
   private async executeTool(call: ToolCall): Promise<string> {
