@@ -100,8 +100,16 @@ message ListRequestsResponse {
   repeated ApprovalRequest requests = 1;
 }
 
+enum AuditView {
+  // request_id の依頼の記録
+  AUDIT_VIEW_UNSPECIFIED = 0;
+  // 依頼に結び付かない記録（自動の許可、拒否）。承認者だけが読める。request_id は見ない
+  AUDIT_VIEW_NO_REQUEST = 1;
+}
+
 message ListAuditRequest {
   string request_id = 1;
+  AuditView view = 2;
 }
 
 message AuditEntry {

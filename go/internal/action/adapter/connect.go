@@ -99,7 +99,12 @@ func (h *Handler) ListAudit(ctx context.Context, req *connect.Request[actionv1.L
 	if err != nil {
 		return nil, libconnect.Error(err)
 	}
-	entries, err := h.svc.Audit(who, req.Msg.GetRequestId())
+	var entries []approval.AuditEntry
+	if req.Msg.GetView() == actionv1.AuditView_AUDIT_VIEW_NO_REQUEST {
+		entries, err = h.svc.AuditWithoutRequest(who)
+	} else {
+		entries, err = h.svc.Audit(who, req.Msg.GetRequestId())
+	}
 	if err != nil {
 		return nil, libconnect.Error(action.Coded(err))
 	}

@@ -134,13 +134,27 @@ func (s *Service) Audit(caller, id string) ([]AuditEntry, error) {
 	if r.Requester != caller && !s.canDecide(caller, r) && !slices.Contains(s.approvers, caller) {
 		return nil, ErrNotApprover
 	}
+	return s.entriesLocked(id), nil
+}
+
+// AuditWithoutRequest は依頼に結び付かない記録（自動の許可、拒否）を返す。承認者だけが読める。
+func (s *Service) AuditWithoutRequest(caller string) ([]AuditEntry, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !slices.Contains(s.approvers, caller) {
+		return nil, ErrNotApprover
+	}
+	return s.entriesLocked(""), nil
+}
+
+func (s *Service) entriesLocked(id string) []AuditEntry {
 	var out []AuditEntry
 	for _, e := range s.log {
 		if e.RequestID == id {
 			out = append(out, e)
 		}
 	}
-	return out, nil
+	return out
 }
 
 func (s *Service) audit(id, action, actor, detail string) {

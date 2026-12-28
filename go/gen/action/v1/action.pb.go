@@ -236,6 +236,54 @@ func (View) EnumDescriptor() ([]byte, []int) {
 	return file_action_v1_action_proto_rawDescGZIP(), []int{3}
 }
 
+type AuditView int32
+
+const (
+	// request_id の依頼の記録
+	AuditView_AUDIT_VIEW_UNSPECIFIED AuditView = 0
+	// 依頼に結び付かない記録（自動の許可、拒否）。承認者だけが読める。request_id は見ない
+	AuditView_AUDIT_VIEW_NO_REQUEST AuditView = 1
+)
+
+// Enum value maps for AuditView.
+var (
+	AuditView_name = map[int32]string{
+		0: "AUDIT_VIEW_UNSPECIFIED",
+		1: "AUDIT_VIEW_NO_REQUEST",
+	}
+	AuditView_value = map[string]int32{
+		"AUDIT_VIEW_UNSPECIFIED": 0,
+		"AUDIT_VIEW_NO_REQUEST":  1,
+	}
+)
+
+func (x AuditView) Enum() *AuditView {
+	p := new(AuditView)
+	*p = x
+	return p
+}
+
+func (x AuditView) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (AuditView) Descriptor() protoreflect.EnumDescriptor {
+	return file_action_v1_action_proto_enumTypes[4].Descriptor()
+}
+
+func (AuditView) Type() protoreflect.EnumType {
+	return &file_action_v1_action_proto_enumTypes[4]
+}
+
+func (x AuditView) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use AuditView.Descriptor instead.
+func (AuditView) EnumDescriptor() ([]byte, []int) {
+	return file_action_v1_action_proto_rawDescGZIP(), []int{4}
+}
+
 type ApprovalRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -732,6 +780,7 @@ func (x *ListRequestsResponse) GetRequests() []*ApprovalRequest {
 type ListAuditRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	RequestId     string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	View          AuditView              `protobuf:"varint,2,opt,name=view,proto3,enum=action.v1.AuditView" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -771,6 +820,13 @@ func (x *ListAuditRequest) GetRequestId() string {
 		return x.RequestId
 	}
 	return ""
+}
+
+func (x *ListAuditRequest) GetView() AuditView {
+	if x != nil {
+		return x.View
+	}
+	return AuditView_AUDIT_VIEW_UNSPECIFIED
 }
 
 type AuditEntry struct {
@@ -931,10 +987,11 @@ const file_action_v1_action_proto_rawDesc = "" +
 	"\x13ListRequestsRequest\x12#\n" +
 	"\x04view\x18\x01 \x01(\x0e2\x0f.action.v1.ViewR\x04view\"N\n" +
 	"\x14ListRequestsResponse\x126\n" +
-	"\brequests\x18\x01 \x03(\v2\x1a.action.v1.ApprovalRequestR\brequests\"1\n" +
+	"\brequests\x18\x01 \x03(\v2\x1a.action.v1.ApprovalRequestR\brequests\"[\n" +
 	"\x10ListAuditRequest\x12\x1d\n" +
 	"\n" +
-	"request_id\x18\x01 \x01(\tR\trequestId\"\xa1\x01\n" +
+	"request_id\x18\x01 \x01(\tR\trequestId\x12(\n" +
+	"\x04view\x18\x02 \x01(\x0e2\x14.action.v1.AuditViewR\x04view\"\xa1\x01\n" +
 	"\n" +
 	"AuditEntry\x12\x1d\n" +
 	"\n" +
@@ -965,7 +1022,10 @@ const file_action_v1_action_proto_rawDesc = "" +
 	"\x04View\x12\x14\n" +
 	"\x10VIEW_UNSPECIFIED\x10\x00\x12\r\n" +
 	"\tVIEW_MINE\x10\x01\x12\x13\n" +
-	"\x0fVIEW_TO_APPROVE\x10\x022\xe8\x02\n" +
+	"\x0fVIEW_TO_APPROVE\x10\x02*B\n" +
+	"\tAuditView\x12\x1a\n" +
+	"\x16AUDIT_VIEW_UNSPECIFIED\x10\x00\x12\x19\n" +
+	"\x15AUDIT_VIEW_NO_REQUEST\x10\x012\xe8\x02\n" +
 	"\rActionService\x12F\n" +
 	"\tAuthorize\x12\x1b.action.v1.AuthorizeRequest\x1a\x1c.action.v1.AuthorizeResponse\x12=\n" +
 	"\x06Decide\x12\x18.action.v1.DecideRequest\x1a\x19.action.v1.DecideResponse\x127\n" +
@@ -985,59 +1045,61 @@ func file_action_v1_action_proto_rawDescGZIP() []byte {
 	return file_action_v1_action_proto_rawDescData
 }
 
-var file_action_v1_action_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
+var file_action_v1_action_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
 var file_action_v1_action_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_action_v1_action_proto_goTypes = []any{
 	(Risk)(0),                     // 0: action.v1.Risk
 	(Outcome)(0),                  // 1: action.v1.Outcome
 	(Status)(0),                   // 2: action.v1.Status
 	(View)(0),                     // 3: action.v1.View
-	(*ApprovalRequest)(nil),       // 4: action.v1.ApprovalRequest
-	(*AuthorizeRequest)(nil),      // 5: action.v1.AuthorizeRequest
-	(*AuthorizeResponse)(nil),     // 6: action.v1.AuthorizeResponse
-	(*DecideRequest)(nil),         // 7: action.v1.DecideRequest
-	(*DecideResponse)(nil),        // 8: action.v1.DecideResponse
-	(*TakeRequest)(nil),           // 9: action.v1.TakeRequest
-	(*TakeResponse)(nil),          // 10: action.v1.TakeResponse
-	(*ListRequestsRequest)(nil),   // 11: action.v1.ListRequestsRequest
-	(*ListRequestsResponse)(nil),  // 12: action.v1.ListRequestsResponse
-	(*ListAuditRequest)(nil),      // 13: action.v1.ListAuditRequest
-	(*AuditEntry)(nil),            // 14: action.v1.AuditEntry
-	(*ListAuditResponse)(nil),     // 15: action.v1.ListAuditResponse
-	(*structpb.Struct)(nil),       // 16: google.protobuf.Struct
-	(*timestamppb.Timestamp)(nil), // 17: google.protobuf.Timestamp
+	(AuditView)(0),                // 4: action.v1.AuditView
+	(*ApprovalRequest)(nil),       // 5: action.v1.ApprovalRequest
+	(*AuthorizeRequest)(nil),      // 6: action.v1.AuthorizeRequest
+	(*AuthorizeResponse)(nil),     // 7: action.v1.AuthorizeResponse
+	(*DecideRequest)(nil),         // 8: action.v1.DecideRequest
+	(*DecideResponse)(nil),        // 9: action.v1.DecideResponse
+	(*TakeRequest)(nil),           // 10: action.v1.TakeRequest
+	(*TakeResponse)(nil),          // 11: action.v1.TakeResponse
+	(*ListRequestsRequest)(nil),   // 12: action.v1.ListRequestsRequest
+	(*ListRequestsResponse)(nil),  // 13: action.v1.ListRequestsResponse
+	(*ListAuditRequest)(nil),      // 14: action.v1.ListAuditRequest
+	(*AuditEntry)(nil),            // 15: action.v1.AuditEntry
+	(*ListAuditResponse)(nil),     // 16: action.v1.ListAuditResponse
+	(*structpb.Struct)(nil),       // 17: google.protobuf.Struct
+	(*timestamppb.Timestamp)(nil), // 18: google.protobuf.Timestamp
 }
 var file_action_v1_action_proto_depIdxs = []int32{
-	16, // 0: action.v1.ApprovalRequest.args:type_name -> google.protobuf.Struct
+	17, // 0: action.v1.ApprovalRequest.args:type_name -> google.protobuf.Struct
 	0,  // 1: action.v1.ApprovalRequest.risk:type_name -> action.v1.Risk
 	2,  // 2: action.v1.ApprovalRequest.status:type_name -> action.v1.Status
-	17, // 3: action.v1.ApprovalRequest.create_time:type_name -> google.protobuf.Timestamp
-	17, // 4: action.v1.ApprovalRequest.expire_time:type_name -> google.protobuf.Timestamp
-	16, // 5: action.v1.AuthorizeRequest.args:type_name -> google.protobuf.Struct
+	18, // 3: action.v1.ApprovalRequest.create_time:type_name -> google.protobuf.Timestamp
+	18, // 4: action.v1.ApprovalRequest.expire_time:type_name -> google.protobuf.Timestamp
+	17, // 5: action.v1.AuthorizeRequest.args:type_name -> google.protobuf.Struct
 	1,  // 6: action.v1.AuthorizeResponse.outcome:type_name -> action.v1.Outcome
 	0,  // 7: action.v1.AuthorizeResponse.risk:type_name -> action.v1.Risk
-	4,  // 8: action.v1.AuthorizeResponse.request:type_name -> action.v1.ApprovalRequest
-	4,  // 9: action.v1.DecideResponse.request:type_name -> action.v1.ApprovalRequest
-	4,  // 10: action.v1.TakeResponse.request:type_name -> action.v1.ApprovalRequest
+	5,  // 8: action.v1.AuthorizeResponse.request:type_name -> action.v1.ApprovalRequest
+	5,  // 9: action.v1.DecideResponse.request:type_name -> action.v1.ApprovalRequest
+	5,  // 10: action.v1.TakeResponse.request:type_name -> action.v1.ApprovalRequest
 	3,  // 11: action.v1.ListRequestsRequest.view:type_name -> action.v1.View
-	4,  // 12: action.v1.ListRequestsResponse.requests:type_name -> action.v1.ApprovalRequest
-	17, // 13: action.v1.AuditEntry.time:type_name -> google.protobuf.Timestamp
-	14, // 14: action.v1.ListAuditResponse.entries:type_name -> action.v1.AuditEntry
-	5,  // 15: action.v1.ActionService.Authorize:input_type -> action.v1.AuthorizeRequest
-	7,  // 16: action.v1.ActionService.Decide:input_type -> action.v1.DecideRequest
-	9,  // 17: action.v1.ActionService.Take:input_type -> action.v1.TakeRequest
-	11, // 18: action.v1.ActionService.ListRequests:input_type -> action.v1.ListRequestsRequest
-	13, // 19: action.v1.ActionService.ListAudit:input_type -> action.v1.ListAuditRequest
-	6,  // 20: action.v1.ActionService.Authorize:output_type -> action.v1.AuthorizeResponse
-	8,  // 21: action.v1.ActionService.Decide:output_type -> action.v1.DecideResponse
-	10, // 22: action.v1.ActionService.Take:output_type -> action.v1.TakeResponse
-	12, // 23: action.v1.ActionService.ListRequests:output_type -> action.v1.ListRequestsResponse
-	15, // 24: action.v1.ActionService.ListAudit:output_type -> action.v1.ListAuditResponse
-	20, // [20:25] is the sub-list for method output_type
-	15, // [15:20] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	5,  // 12: action.v1.ListRequestsResponse.requests:type_name -> action.v1.ApprovalRequest
+	4,  // 13: action.v1.ListAuditRequest.view:type_name -> action.v1.AuditView
+	18, // 14: action.v1.AuditEntry.time:type_name -> google.protobuf.Timestamp
+	15, // 15: action.v1.ListAuditResponse.entries:type_name -> action.v1.AuditEntry
+	6,  // 16: action.v1.ActionService.Authorize:input_type -> action.v1.AuthorizeRequest
+	8,  // 17: action.v1.ActionService.Decide:input_type -> action.v1.DecideRequest
+	10, // 18: action.v1.ActionService.Take:input_type -> action.v1.TakeRequest
+	12, // 19: action.v1.ActionService.ListRequests:input_type -> action.v1.ListRequestsRequest
+	14, // 20: action.v1.ActionService.ListAudit:input_type -> action.v1.ListAuditRequest
+	7,  // 21: action.v1.ActionService.Authorize:output_type -> action.v1.AuthorizeResponse
+	9,  // 22: action.v1.ActionService.Decide:output_type -> action.v1.DecideResponse
+	11, // 23: action.v1.ActionService.Take:output_type -> action.v1.TakeResponse
+	13, // 24: action.v1.ActionService.ListRequests:output_type -> action.v1.ListRequestsResponse
+	16, // 25: action.v1.ActionService.ListAudit:output_type -> action.v1.ListAuditResponse
+	21, // [21:26] is the sub-list for method output_type
+	16, // [16:21] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_action_v1_action_proto_init() }
@@ -1050,7 +1112,7 @@ func file_action_v1_action_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_action_v1_action_proto_rawDesc), len(file_action_v1_action_proto_rawDesc)),
-			NumEnums:      4,
+			NumEnums:      5,
 			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
