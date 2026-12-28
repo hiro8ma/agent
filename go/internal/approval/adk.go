@@ -8,7 +8,7 @@ import (
 	"google.golang.org/adk/v2/tool"
 )
 
-// BeforeTool はリスクに応じて、実行、承認依頼、拒否を振り分ける。停止中はリスクによらず止める。
+// BeforeTool はリスクに応じて、実行、承認依頼、拒否を振り分ける。
 //
 // 承認済みかどうかは Session の State ではなく Service で確かめる。
 // 返す結果はモデルが読むので、承認依頼の ID と待っている理由を入れる。

@@ -18,8 +18,7 @@ service ActionService {
   rpc Take(TakeRequest) returns (TakeResponse);
   rpc ListRequests(ListRequestsRequest) returns (ListRequestsResponse);
   rpc ListAudit(ListAuditRequest) returns (ListAuditResponse);
-  // 非常停止。操作の実行、依頼の作成、承認をすべて止め、承認済みで未実行の依頼を承認待ちに戻す
-  // 承認者と、止める役の利用者が呼べる。エージェントのツールには出さない
+  // 非常停止。承認済みで未実行の依頼も承認待ちに戻す。承認者と止める役の利用者が呼べる。エージェントのツールには出さない
   rpc Halt(HaltRequest) returns (HaltResponse);
   // 停止を解く。承認者だけが呼べる。エージェントのツールには出さない
   rpc Resume(ResumeRequest) returns (ResumeResponse);

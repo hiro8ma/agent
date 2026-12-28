@@ -143,7 +143,7 @@ func (s *Service) openLocked(requester, tool string, args map[string]any, risk R
 	return r, nil
 }
 
-// Decide は承認者の判断を記録する。停止中は、却下だけを受け付ける。
+// Decide は承認者の判断を記録する。停止中の承認は、再開の直後に実行できてしまうので断る。
 func (s *Service) Decide(approver, id string, approve bool) error {
 	s.lock()
 	defer s.mu.Unlock()

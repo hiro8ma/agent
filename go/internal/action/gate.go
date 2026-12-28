@@ -78,8 +78,7 @@ func DefaultRules() map[string]approval.Rule {
 	}
 }
 
-// NewLocalFromEnv はプロセス内の承認窓口を作る。
-// 承認者は ACTION_APPROVERS、止めるだけの利用者は ACTION_STOPPERS（どちらもカンマ区切り）、停止を残すファイルは ACTION_HALT_FILE で決める。
+// NewLocalFromEnv が読む環境変数の意味は、cmd/action-server の冒頭に書く。
 func NewLocalFromEnv() Local {
 	return Local{Service: approval.NewService(DefaultRules(), usersFromEnv("ACTION_APPROVERS"), time.Hour).
 		WithBrake(usersFromEnv("ACTION_STOPPERS"), os.Getenv("ACTION_HALT_FILE"))}

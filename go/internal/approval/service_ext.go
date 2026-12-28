@@ -17,7 +17,7 @@ const (
 	Halted        Outcome = "halted"
 )
 
-// Decision は Authorize の結果と、承認待ちなら依頼、停止中なら止めた理由。
+// Decision は Authorize の結果と、承認待ちなら依頼。
 type Decision struct {
 	Outcome    Outcome
 	Risk       Risk
@@ -40,7 +40,7 @@ type AuditEntry struct {
 	Detail    string
 }
 
-// Authorize はリスクを判定し、自動で実行してよいか、承認を待つか、拒否するかを返す。停止中はリスクによらず止める。
+// Authorize はリスクを判定し、自動で実行してよいか、承認を待つか、拒否するかを返す。
 // 承認を待つなら依頼を作る。判定はこのサービスが持つルールで行い、呼び出し側に決めさせない。
 func (s *Service) Authorize(requester, tool string, args map[string]any) (Decision, error) {
 	risk := s.Assess(tool, args)
@@ -149,7 +149,7 @@ func (s *Service) Audit(caller, id string) ([]AuditEntry, error) {
 	return s.entriesLocked(id), nil
 }
 
-// AuditWithoutRequest は依頼に結び付かない記録（自動の許可、拒否、停止と再開、停止中に断った操作）を返す。承認者だけが読める。
+// AuditWithoutRequest は、番号で引く Audit からは読めない自動の許可や停止の記録を返す。
 func (s *Service) AuditWithoutRequest(caller string) ([]AuditEntry, error) {
 	s.lock()
 	defer s.mu.Unlock()

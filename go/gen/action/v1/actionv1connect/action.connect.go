@@ -63,8 +63,7 @@ type ActionServiceClient interface {
 	Take(context.Context, *connect.Request[v1.TakeRequest]) (*connect.Response[v1.TakeResponse], error)
 	ListRequests(context.Context, *connect.Request[v1.ListRequestsRequest]) (*connect.Response[v1.ListRequestsResponse], error)
 	ListAudit(context.Context, *connect.Request[v1.ListAuditRequest]) (*connect.Response[v1.ListAuditResponse], error)
-	// 非常停止。操作の実行、依頼の作成、承認をすべて止め、承認済みで未実行の依頼を承認待ちに戻す
-	// 承認者と、止める役の利用者が呼べる。エージェントのツールには出さない
+	// 非常停止。承認済みで未実行の依頼も承認待ちに戻す。承認者と止める役の利用者が呼べる。エージェントのツールには出さない
 	Halt(context.Context, *connect.Request[v1.HaltRequest]) (*connect.Response[v1.HaltResponse], error)
 	// 停止を解く。承認者だけが呼べる。エージェントのツールには出さない
 	Resume(context.Context, *connect.Request[v1.ResumeRequest]) (*connect.Response[v1.ResumeResponse], error)
@@ -195,8 +194,7 @@ type ActionServiceHandler interface {
 	Take(context.Context, *connect.Request[v1.TakeRequest]) (*connect.Response[v1.TakeResponse], error)
 	ListRequests(context.Context, *connect.Request[v1.ListRequestsRequest]) (*connect.Response[v1.ListRequestsResponse], error)
 	ListAudit(context.Context, *connect.Request[v1.ListAuditRequest]) (*connect.Response[v1.ListAuditResponse], error)
-	// 非常停止。操作の実行、依頼の作成、承認をすべて止め、承認済みで未実行の依頼を承認待ちに戻す
-	// 承認者と、止める役の利用者が呼べる。エージェントのツールには出さない
+	// 非常停止。承認済みで未実行の依頼も承認待ちに戻す。承認者と止める役の利用者が呼べる。エージェントのツールには出さない
 	Halt(context.Context, *connect.Request[v1.HaltRequest]) (*connect.Response[v1.HaltResponse], error)
 	// 停止を解く。承認者だけが呼べる。エージェントのツールには出さない
 	Resume(context.Context, *connect.Request[v1.ResumeRequest]) (*connect.Response[v1.ResumeResponse], error)

@@ -65,7 +65,6 @@ func TestHaltRefusesEveryRisk(t *testing.T) {
 	}
 }
 
-// 止め方と実行の口のどの組でも、停止の前の承認が再開の後に残らないことを見る。
 func TestApprovalBeforeHaltMustBeGivenAgain(t *testing.T) {
 	t.Parallel()
 	stops := map[string]func(*approval.Service, string) error{
@@ -235,7 +234,6 @@ func TestHaltSurvivesRestart(t *testing.T) {
 	}
 }
 
-// ファイルを書けない、消せないときに、動いている側へ倒れないことを見る。
 func TestHaltFileFailureStaysHalted(t *testing.T) {
 	t.Parallel()
 	testCases := map[string]struct {

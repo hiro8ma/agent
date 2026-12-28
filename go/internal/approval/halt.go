@@ -11,7 +11,6 @@ import (
 	"time"
 )
 
-// HaltFileActor はファイルを直接置いて止めたときの、止めた人の欄の値。
 const HaltFileActor = "halt-file"
 
 const noReason = "理由の記入なし"
@@ -22,7 +21,7 @@ var (
 	ErrHaltFile   = errors.New("approval: 停止のファイルを書き換えられない")
 )
 
-// Halt は非常停止の記録。停止中に断るときは、これをエラーとして返す。
+// Halt は停止中に断るときのエラーを兼ねる。止めた理由をツールの結果まで運ぶため。
 type Halt struct {
 	Actor  string    `json:"actor"`
 	Reason string    `json:"reason"`
@@ -33,15 +32,13 @@ func (h *Halt) Error() string { return ErrHalted.Error() + ": " + h.Reason }
 
 func (h *Halt) Unwrap() error { return ErrHalted }
 
-// WithBrake は承認者のほかに止められる利用者と、停止を残すファイルを決める。
-// ファイルがある間と、有無を確かめられない間は止まる。file が空なら、停止はメモリだけに持つ。
+// WithBrake の file が空なら、停止はメモリだけに持ち、再起動で外れる。
 func (s *Service) WithBrake(stoppers []string, file string) *Service {
 	s.stoppers, s.haltFile = stoppers, file
 	return s
 }
 
-// Halt はすべての操作を止め、承認済みで未実行の依頼を承認待ちに戻す。
-// ファイルに残せなくても止まったままにし、ErrHaltFile を返す。
+// Halt はファイルに残せなくても止まったままにし、ErrHaltFile で知らせる。
 func (s *Service) Halt(actor, reason string) error {
 	s.lock()
 	defer s.mu.Unlock()
@@ -66,7 +63,6 @@ func (s *Service) Halt(actor, reason string) error {
 	return nil
 }
 
-// Resume は停止を解く。承認者だけができる。停止のファイルを消せなければ、止まったままにする。
 func (s *Service) Resume(actor, reason string) error {
 	s.lock()
 	defer s.mu.Unlock()
@@ -90,7 +86,6 @@ func (s *Service) Resume(actor, reason string) error {
 	return nil
 }
 
-// HaltStatus は今の停止を返す。止まっていなければ nil。
 func (s *Service) HaltStatus() *Halt {
 	s.lock()
 	defer s.mu.Unlock()
