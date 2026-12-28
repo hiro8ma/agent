@@ -48,6 +48,9 @@ func (r *Remote) Authorize(ctx context.Context, tool string, args map[string]any
 		d.Outcome = approval.NeedsApproval
 		req := fromProto(res.Msg.GetRequest())
 		d.Request = &req
+	case actionv1.Outcome_OUTCOME_HALTED:
+		d.Outcome = approval.Halted
+		d.HaltReason = res.Msg.GetHaltReason()
 	default:
 		d.Outcome = approval.Deny
 	}

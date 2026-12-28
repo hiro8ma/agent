@@ -44,7 +44,7 @@ func (h *Handler) Authorize(ctx context.Context, req *connect.Request[actionv1.A
 	if err != nil {
 		return nil, libconnect.Error(action.Coded(err))
 	}
-	res := &actionv1.AuthorizeResponse{Outcome: outcomeToProto(d.Outcome), Risk: riskToProto(d.Risk)}
+	res := &actionv1.AuthorizeResponse{Outcome: outcomeToProto(d.Outcome), Risk: riskToProto(d.Risk), HaltReason: d.HaltReason}
 	if d.Request != nil {
 		res.Request = requestToProto(*d.Request)
 	}
@@ -117,6 +117,39 @@ func (h *Handler) ListAudit(ctx context.Context, req *connect.Request[actionv1.L
 	return connect.NewResponse(res), nil
 }
 
+func (h *Handler) Halt(ctx context.Context, req *connect.Request[actionv1.HaltRequest]) (*connect.Response[actionv1.HaltResponse], error) {
+	who, err := caller(ctx)
+	if err != nil {
+		return nil, libconnect.Error(err)
+	}
+	if err := h.svc.Halt(who, req.Msg.GetReason()); err != nil {
+		return nil, libconnect.Error(action.Coded(err))
+	}
+	return connect.NewResponse(&actionv1.HaltResponse{Status: haltToProto(h.svc.HaltStatus())}), nil
+}
+
+func (h *Handler) Resume(ctx context.Context, req *connect.Request[actionv1.ResumeRequest]) (*connect.Response[actionv1.ResumeResponse], error) {
+	who, err := caller(ctx)
+	if err != nil {
+		return nil, libconnect.Error(err)
+	}
+	if err := h.svc.Resume(who, req.Msg.GetReason()); err != nil {
+		return nil, libconnect.Error(action.Coded(err))
+	}
+	return connect.NewResponse(&actionv1.ResumeResponse{Status: haltToProto(h.svc.HaltStatus())}), nil
+}
+
+func (h *Handler) GetHaltStatus(context.Context, *connect.Request[actionv1.GetHaltStatusRequest]) (*connect.Response[actionv1.GetHaltStatusResponse], error) {
+	return connect.NewResponse(&actionv1.GetHaltStatusResponse{Status: haltToProto(h.svc.HaltStatus())}), nil
+}
+
+func haltToProto(h *approval.Halt) *actionv1.HaltStatus {
+	if h == nil {
+		return &actionv1.HaltStatus{}
+	}
+	return &actionv1.HaltStatus{Halted: true, Actor: h.Actor, Reason: h.Reason, HaltTime: timestamppb.New(h.At)}
+}
+
 func requestToProto(r approval.Request) *actionv1.ApprovalRequest {
 	args, _ := structpb.NewStruct(r.Args)
 	return &actionv1.ApprovalRequest{
@@ -136,7 +169,7 @@ func riskToProto(r approval.Risk) actionv1.Risk {
 func outcomeToProto(o approval.Outcome) actionv1.Outcome {
 	return map[approval.Outcome]actionv1.Outcome{
 		approval.Allow: actionv1.Outcome_OUTCOME_ALLOW, approval.NeedsApproval: actionv1.Outcome_OUTCOME_PENDING,
-		approval.Deny: actionv1.Outcome_OUTCOME_FORBIDDEN,
+		approval.Deny: actionv1.Outcome_OUTCOME_FORBIDDEN, approval.Halted: actionv1.Outcome_OUTCOME_HALTED,
 	}[o]
 }
 

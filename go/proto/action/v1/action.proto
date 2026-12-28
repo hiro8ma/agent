@@ -18,6 +18,12 @@ service ActionService {
   rpc Take(TakeRequest) returns (TakeResponse);
   rpc ListRequests(ListRequestsRequest) returns (ListRequestsResponse);
   rpc ListAudit(ListAuditRequest) returns (ListAuditResponse);
+  // 非常停止。操作の実行、依頼の作成、承認をすべて止め、承認済みで未実行の依頼を承認待ちに戻す
+  // 承認者と、止める役の利用者が呼べる。エージェントのツールには出さない
+  rpc Halt(HaltRequest) returns (HaltResponse);
+  // 停止を解く。承認者だけが呼べる。エージェントのツールには出さない
+  rpc Resume(ResumeRequest) returns (ResumeResponse);
+  rpc GetHaltStatus(GetHaltStatusRequest) returns (GetHaltStatusResponse);
 }
 
 enum Risk {
@@ -33,6 +39,8 @@ enum Outcome {
   OUTCOME_ALLOW = 1;
   OUTCOME_PENDING = 2;
   OUTCOME_FORBIDDEN = 3;
+  // 非常停止中。実行も依頼の作成もしていない
+  OUTCOME_HALTED = 4;
 }
 
 enum Status {
@@ -65,6 +73,8 @@ message AuthorizeResponse {
   Risk risk = 2;
   // outcome が OUTCOME_PENDING のときだけ
   ApprovalRequest request = 3;
+  // outcome が OUTCOME_HALTED のときだけ
+  string halt_reason = 4;
 }
 
 message DecideRequest {
@@ -103,7 +113,7 @@ message ListRequestsResponse {
 enum AuditView {
   // request_id の依頼の記録
   AUDIT_VIEW_UNSPECIFIED = 0;
-  // 依頼に結び付かない記録（自動の許可、拒否）。承認者だけが読める。request_id は見ない
+  // 依頼に結び付かない記録（自動の許可、拒否、停止と再開、停止中に断った操作）。承認者だけが読める。request_id は見ない
   AUDIT_VIEW_NO_REQUEST = 1;
 }
 
@@ -122,4 +132,34 @@ message AuditEntry {
 
 message ListAuditResponse {
   repeated AuditEntry entries = 1;
+}
+
+message HaltStatus {
+  bool halted = 1;
+  // 止めた利用者。ファイルを直接置いて止めたときは halt-file
+  string actor = 2;
+  string reason = 3;
+  google.protobuf.Timestamp halt_time = 4;
+}
+
+message HaltRequest {
+  string reason = 1;
+}
+
+message HaltResponse {
+  HaltStatus status = 1;
+}
+
+message ResumeRequest {
+  string reason = 1;
+}
+
+message ResumeResponse {
+  HaltStatus status = 1;
+}
+
+message GetHaltStatusRequest {}
+
+message GetHaltStatusResponse {
+  HaltStatus status = 1;
 }

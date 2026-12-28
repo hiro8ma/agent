@@ -95,6 +95,22 @@ func TestApprovalFlowThroughGenkitAgentService(t *testing.T) {
 	}
 }
 
+func TestHaltReachesGenkitGate(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t)
+	if _, err := e.actions.Halt(t.Context(), as("manager", &actionv1.HaltRequest{Reason: "調査"})); err != nil {
+		t.Fatal(err)
+	}
+	d, err := e.gate.Authorize(identity.With(t.Context(), "alice"), model.ToolUpdatePaymentMethod,
+		map[string]any{"orderId": "ord-001", "paymentMethod": "クレジットカード"})
+	if err != nil {
+		t.Fatalf("Authorize() error = %v", err)
+	}
+	if d.Outcome != model.ActionHalted || d.HaltReason != "調査" || d.RequestID != "" {
+		t.Errorf("停止中の判定 = %+v", d)
+	}
+}
+
 func TestUnknownRequestIsNotFound(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t)

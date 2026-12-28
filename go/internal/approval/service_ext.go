@@ -14,13 +14,15 @@ const (
 	Allow         Outcome = "allow"
 	NeedsApproval Outcome = "pending"
 	Deny          Outcome = "forbidden"
+	Halted        Outcome = "halted"
 )
 
-// Decision は Authorize の結果と、承認待ちなら依頼。
+// Decision は Authorize の結果と、承認待ちなら依頼、停止中なら止めた理由。
 type Decision struct {
-	Outcome Outcome
-	Risk    Risk
-	Request *Request
+	Outcome    Outcome
+	Risk       Risk
+	Request    *Request
+	HaltReason string
 }
 
 // ErrNotYours は他人の依頼を実行しようとしたことを示す。
@@ -38,20 +40,25 @@ type AuditEntry struct {
 	Detail    string
 }
 
-// Authorize はリスクを判定し、自動で実行してよいか、承認を待つか、拒否するかを返す。
+// Authorize はリスクを判定し、自動で実行してよいか、承認を待つか、拒否するかを返す。停止中はリスクによらず止める。
 // 承認を待つなら依頼を作る。判定はこのサービスが持つルールで行い、呼び出し側に決めさせない。
 func (s *Service) Authorize(requester, tool string, args map[string]any) (Decision, error) {
 	risk := s.Assess(tool, args)
+	s.lock()
+	defer s.mu.Unlock()
+	if h := s.refuseLocked("", requester, tool); h != nil {
+		return Decision{Outcome: Halted, Risk: risk, HaltReason: h.Reason}, nil
+	}
 	switch risk {
 	case Low:
-		s.audit("", "auto_allow", requester, tool)
+		s.auditLocked("", "auto_allow", requester, tool)
 		return Decision{Outcome: Allow, Risk: risk}, nil
 	case Forbidden:
-		s.audit("", "forbidden", requester, tool)
+		s.auditLocked("", "forbidden", requester, tool)
 		return Decision{Outcome: Deny, Risk: risk}, nil
 	case Medium, High:
 	}
-	r, err := s.Open(requester, tool, args, risk)
+	r, err := s.openLocked(requester, tool, args, risk)
 	if err != nil {
 		return Decision{}, err
 	}
@@ -61,7 +68,7 @@ func (s *Service) Authorize(requester, tool string, args map[string]any) (Decisi
 // Take は承認済みの依頼を依頼者本人に渡し、使用済みにする。
 // 実行する側は、ここで受け取った引数で実行する。モデルが後から出した引数は使わない。
 func (s *Service) Take(caller, id string) (Request, error) {
-	s.mu.Lock()
+	s.lock()
 	defer s.mu.Unlock()
 	r, ok := s.requests[id]
 	switch {
@@ -70,6 +77,11 @@ func (s *Service) Take(caller, id string) (Request, error) {
 	case r.Requester != caller:
 		s.auditLocked(id, "take_denied", caller, "依頼者以外")
 		return Request{}, ErrNotYours
+	}
+	if h := s.refuseLocked(id, caller, r.Tool); h != nil {
+		return Request{}, h
+	}
+	switch {
 	case r.Status != Approved:
 		return Request{}, ErrNotApproved
 	case !time.Now().Before(r.ExpiresAt):
@@ -92,7 +104,7 @@ const (
 
 // List は依頼を作られた順に返す。
 func (s *Service) List(caller string, f Filter) []Request {
-	s.mu.Lock()
+	s.lock()
 	defer s.mu.Unlock()
 	var out []Request
 	for _, r := range s.requests {
@@ -125,7 +137,7 @@ func (s *Service) canDecide(caller string, r *Request) bool {
 
 // Audit は依頼の監査ログを返す。依頼者と、その依頼を判断できる人だけが読める。
 func (s *Service) Audit(caller, id string) ([]AuditEntry, error) {
-	s.mu.Lock()
+	s.lock()
 	defer s.mu.Unlock()
 	r, ok := s.requests[id]
 	if !ok {
@@ -137,9 +149,9 @@ func (s *Service) Audit(caller, id string) ([]AuditEntry, error) {
 	return s.entriesLocked(id), nil
 }
 
-// AuditWithoutRequest は依頼に結び付かない記録（自動の許可、拒否）を返す。承認者だけが読める。
+// AuditWithoutRequest は依頼に結び付かない記録（自動の許可、拒否、停止と再開、停止中に断った操作）を返す。承認者だけが読める。
 func (s *Service) AuditWithoutRequest(caller string) ([]AuditEntry, error) {
-	s.mu.Lock()
+	s.lock()
 	defer s.mu.Unlock()
 	if !slices.Contains(s.approvers, caller) {
 		return nil, ErrNotApprover
@@ -155,12 +167,6 @@ func (s *Service) entriesLocked(id string) []AuditEntry {
 		}
 	}
 	return out
-}
-
-func (s *Service) audit(id, action, actor, detail string) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.auditLocked(id, action, actor, detail)
 }
 
 func (s *Service) auditLocked(id, action, actor, detail string) {

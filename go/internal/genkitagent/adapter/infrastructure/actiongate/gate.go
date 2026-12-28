@@ -34,7 +34,7 @@ func (g *Gate) Authorize(ctx context.Context, tool string, args map[string]any) 
 	if err != nil {
 		return nil, err
 	}
-	out := &model.ActionDecision{Risk: d.Risk.String()}
+	out := &model.ActionDecision{Risk: d.Risk.String(), HaltReason: d.HaltReason}
 	switch d.Outcome {
 	case approval.Allow:
 		out.Outcome = model.ActionAllow
@@ -42,6 +42,8 @@ func (g *Gate) Authorize(ctx context.Context, tool string, args map[string]any) 
 		out.Outcome = model.ActionNeedsApproval
 	case approval.Deny:
 		out.Outcome = model.ActionDeny
+	case approval.Halted:
+		out.Outcome = model.ActionHalted
 	}
 	if d.Request != nil {
 		out.RequestID = d.Request.ID

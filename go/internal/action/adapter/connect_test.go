@@ -93,3 +93,71 @@ func TestListAuditWithoutRequest(t *testing.T) {
 		})
 	}
 }
+
+func TestHaltPermissions(t *testing.T) {
+	t.Parallel()
+	testCases := map[string]struct {
+		user       string
+		wantHalt   connect.Code
+		wantResume connect.Code
+	}{
+		"承認者は止めて戻せる":           {user: "manager"},
+		"止める役は止められるが戻せない":      {user: "oncall", wantResume: connect.CodePermissionDenied},
+		"依頼者は止められず戻せない":        {user: "alice", wantHalt: connect.CodePermissionDenied, wantResume: connect.CodePermissionDenied},
+		"利用者が分からなければ止められず戻せない": {user: "", wantHalt: connect.CodeUnauthenticated, wantResume: connect.CodeUnauthenticated},
+	}
+	for tn, tc := range testCases {
+		t.Run(tn, func(t *testing.T) {
+			t.Parallel()
+			c := newClient(t, approval.NewService(rules(), []string{"manager"}, time.Hour).WithBrake([]string{"oncall"}, ""))
+			check := func(op string, err error, want connect.Code) {
+				t.Helper()
+				if (err == nil) != (want == 0) || (err != nil && connect.CodeOf(err) != want) {
+					t.Errorf("%s の結果 = %v, want code %v", op, err, want)
+				}
+			}
+			halted := func() bool {
+				t.Helper()
+				res, err := c.GetHaltStatus(t.Context(), as("alice", &actionv1.GetHaltStatusRequest{}))
+				if err != nil {
+					t.Fatal(err)
+				}
+				return res.Msg.GetStatus().GetHalted()
+			}
+
+			_, err := c.Halt(t.Context(), as(tc.user, &actionv1.HaltRequest{Reason: "調査"}))
+			check("Halt", err, tc.wantHalt)
+			if got, want := halted(), tc.wantHalt == 0; got != want {
+				t.Fatalf("Halt の後の停止 = %v, want %v", got, want)
+			}
+
+			if _, err := c.Halt(t.Context(), as("manager", &actionv1.HaltRequest{Reason: "調査"})); err != nil {
+				t.Fatal(err)
+			}
+			_, err = c.Resume(t.Context(), as(tc.user, &actionv1.ResumeRequest{Reason: "直した"}))
+			check("Resume", err, tc.wantResume)
+			if got, want := halted(), tc.wantResume != 0; got != want {
+				t.Errorf("Resume の後の停止 = %v, want %v", got, want)
+			}
+		})
+	}
+}
+
+func TestHaltedAuthorizeOverRPC(t *testing.T) {
+	t.Parallel()
+	c := newClient(t, approval.NewService(rules(), []string{"manager"}, time.Hour))
+	if _, err := c.Halt(t.Context(), as("manager", &actionv1.HaltRequest{Reason: "調査"})); err != nil {
+		t.Fatal(err)
+	}
+	got := authorize(t, c, "alice", toolLow)
+	if got.GetOutcome() != actionv1.Outcome_OUTCOME_HALTED || got.GetHaltReason() != "調査" || got.GetRequest() != nil {
+		t.Errorf("停止中の判定 = %v", got)
+	}
+	res, err := c.GetHaltStatus(t.Context(), as("alice", &actionv1.GetHaltStatusRequest{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st := res.Msg.GetStatus(); st.GetActor() != "manager" || st.GetReason() != "調査" || !st.GetHaltTime().IsValid() {
+		t.Errorf("停止の状態 = %v", st)
+	}
+}

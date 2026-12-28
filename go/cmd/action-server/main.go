@@ -3,7 +3,11 @@
 // 環境変数
 //
 //	ACTION_PORT       待ち受けるポート（既定 19940）
-//	ACTION_APPROVERS  高リスクの操作を承認できる利用者（カンマ区切り）
+//	ACTION_APPROVERS  高リスクの操作の承認と、非常停止とその解除ができる利用者（カンマ区切り）
+//	ACTION_STOPPERS   非常停止だけができる利用者（カンマ区切り）
+//	ACTION_HALT_FILE  停止を残すファイル。ある間は止まる。再開のときに消すので、専用のパスにする（既定は無しで、再起動で停止が外れる）
+//
+// ACTION_URL を使わずプロセス内の窓口で動くエージェントには、停止の RPC が届かない。同じ ACTION_HALT_FILE を渡して止める。
 package main
 
 import (

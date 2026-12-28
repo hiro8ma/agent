@@ -1,6 +1,6 @@
 ---
 name: verify
-description: go/ のエージェントのサービス（AgentService / ActionService / ConversationService / KnowledgeService）を実際に4プロセスで起動し、承認の流れ、履歴、権限、ガードレールを RPC で確かめる。go/internal の agentcore、adkagent、action、approval、conversation、knowledge、guardrail、adk/toolgov、adk/llmretry、lib、go/proto、go/cmd の4つのサーバーを変えたとき、コミットの前に使う。API キーも課金も要らない。
+description: go/ のエージェントのサービス（AgentService / ActionService / ConversationService / KnowledgeService）を実際に4プロセスで起動し、承認の流れ、停止と再開、履歴、権限、ガードレールを RPC で確かめる。go/internal の agentcore、adkagent、action、approval、conversation、knowledge、guardrail、adk/toolgov、adk/llmretry、lib、go/proto、go/cmd の4つのサーバーを変えたとき、コミットの前に使う。API キーも課金も要らない。
 ---
 
 # go/ のサービスを動かして確かめる
@@ -128,7 +128,81 @@ execute_tool get_order {"error":"order ord-404 not found"}
 `{"error":"[UNAVAILABLE] knowledge: 検索: unavailable: …"}` なら knowledge-server につながっていない。
 このときも Chat の応答は成功と同じ形になる。
 
-## 5. 止める
+## 5. 停止と再開
+
+oncall は止めるだけ、manager は止めて戻せる。
+止める前の承認は、再開の後に残らない。
+4 の後に流す。先に流すと、4 の `tools` の行が増える。
+
+```bash
+S=.claude/skills/verify/scripts/services.sh
+RES=$($S call alice agent.v1.AgentService/Chat '{"agentId":"operations","message":"支払いをカードに変えて"}')
+ID=$(jq -r '.result.pendingToolCalls[0].toolCallId' <<<"$RES")
+$S call manager action.v1.ActionService/Decide "{\"requestId\":\"$ID\",\"approve\":true}" | jq -c '.request.status'
+$S call alice action.v1.ActionService/Halt '{"reason":"誤った変更の調査"}'
+$S call oncall action.v1.ActionService/Halt '{"reason":"誤った変更の調査"}'
+$S call alice agent.v1.AgentService/ExecuteConfirmedToolCall "{\"toolCallId\":\"$ID\"}"
+$S call manager action.v1.ActionService/Decide "{\"requestId\":\"$ID\",\"approve\":true}"
+$S call alice action.v1.ActionService/Authorize '{"tool":"add_note"}'
+$S call alice agent.v1.AgentService/Chat '{"agentId":"operations","message":"支払いをカードに変えて"}' | jq -c '.result | [.finishReason, .answer, .pendingToolCalls]'
+$S call oncall action.v1.ActionService/Resume '{"reason":"もう平気"}'
+$S call manager action.v1.ActionService/Resume '{"reason":"原因を直した"}'
+$S call alice agent.v1.AgentService/ExecuteConfirmedToolCall "{\"toolCallId\":\"$ID\"}"
+$S call manager action.v1.ActionService/Decide "{\"requestId\":\"$ID\",\"approve\":true}" | jq -c '.request.status'
+$S call alice agent.v1.AgentService/ExecuteConfirmedToolCall "{\"toolCallId\":\"$ID\"}"
+```
+
+```
+"STATUS_APPROVED"
+{"code":"permission_denied","message":"approval: 止める権限が無い"}
+{"status":{"halted":true,"actor":"oncall","reason":"誤った変更の調査","haltTime":"<…>"}}
+{"code":"failed_precondition","message":"approval: 非常停止中: 誤った変更の調査"}
+{"code":"failed_precondition","message":"approval: 非常停止中: 誤った変更の調査"}
+{"outcome":"OUTCOME_HALTED","risk":"RISK_LOW","haltReason":"誤った変更の調査"}
+["stop","確認しました。",null]
+{"code":"permission_denied","message":"approval: 承認する権限が無い"}
+{"status":{}}
+{"code":"failed_precondition","message":"approval: 承認されていない"}
+"STATUS_APPROVED"
+{"result":{"order":{"amountJpy":128000,"customerName":"山田太郎","id":"ord-001","paymentMethod":"クレジットカード"}}}
+```
+
+`{"status":{}}` は止まっていないという意味。
+
+続けて、RPC を使わずにファイルを置いて止め、依頼に結び付かない記録を読む。
+
+```bash
+echo '在庫が壊れている' >"<RUN>/halt"
+$S call alice action.v1.ActionService/GetHaltStatus '{}'
+$S call alice action.v1.ActionService/Authorize '{"tool":"add_note"}'
+$S call manager action.v1.ActionService/Resume '{"reason":"在庫を直した"}'
+test -e "<RUN>/halt" || echo "停止のファイルは消えた"
+$S call alice action.v1.ActionService/Authorize '{"tool":"add_note"}'
+$S call alice action.v1.ActionService/ListAudit '{"view":"AUDIT_VIEW_NO_REQUEST"}'
+$S call manager action.v1.ActionService/ListAudit '{"view":"AUDIT_VIEW_NO_REQUEST"}' | jq -c '.entries[] | [.action, .actor, .detail]'
+$S tools "<RUN>" | tail -n 1
+```
+
+```
+{"status":{"halted":true,"actor":"halt-file","reason":"在庫が壊れている","haltTime":"<…>"}}
+{"outcome":"OUTCOME_HALTED","risk":"RISK_LOW","haltReason":"在庫が壊れている"}
+{"status":{}}
+停止のファイルは消えた
+{"outcome":"OUTCOME_ALLOW","risk":"RISK_LOW"}
+{"code":"permission_denied","message":"approval: 承認する権限が無い"}
+["halt","oncall","誤った変更の調査"]
+["halted","alice","add_note 誤った変更の調査"]
+["halted","alice","update_order_payment_method 誤った変更の調査"]
+["resume_denied","oncall","もう平気"]
+["resume","manager","原因を直した"]
+["halt","halt-file","在庫が壊れている"]
+["halted","alice","add_note 在庫が壊れている"]
+["resume","manager","在庫を直した"]
+["auto_allow","alice","add_note"]
+execute_tool update_order_payment_method {"message":"変更の操作は止められている。この依頼は実行も登録もしていない。再開の後に頼み直す","reason":"誤った変更の調査","status":"halted"}
+```
+
+## 6. 止める
 
 ```bash
 .claude/skills/verify/scripts/services.sh stop <RUN>
@@ -158,6 +232,7 @@ stopped ops-demo-agent
 - `cmd/adk-agent` と `cmd/genkit-agent` の組み立て。どちらもモデルの認証情報が要る。`ops-demo-agent` は `adk-agent` に似た組み立ての別のコードで、片方の誤りはもう片方に出ない
 - エージェントから検索して文書が返る経路。台本の検索語では0件になる
 - 途中の `answerDelta`。台本のモデルは分けて返さない
+- 再起動をまたぐ停止と、停止のファイルを確かめられないとき。`internal/approval` のテストで見る
 - 本番の認証。`X-User-Id` をそのまま信じる手元用の口を使う
 - メトリクスとダッシュボード。`../ops/README.md` の手順で見る
 - `go/` のほかのコマンドと、`ts/` / `python/`

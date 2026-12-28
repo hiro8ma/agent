@@ -32,15 +32,22 @@ func RequestPaymentChange(ctx context.Context, gate action.Gate, orders agentcor
 		return map[string]any{"status": "done", "order": order}, nil
 	case approval.Deny:
 		return map[string]any{"status": "forbidden", "message": "この操作は承認があっても実行できない"}, nil
+	case approval.Halted:
+		return map[string]any{
+			"status":  "halted",
+			"reason":  d.HaltReason,
+			"message": "変更の操作は止められている。この依頼は実行も登録もしていない。再開の後に頼み直す",
+		}, nil
 	case approval.NeedsApproval:
+		return map[string]any{
+			"status":     StatusPending,
+			"request_id": d.Request.ID,
+			"risk":       d.Risk.String(),
+			"input":      args,
+			"message":    "承認者の承認を待っている。承認されたら依頼者が実行する",
+		}, nil
 	}
-	return map[string]any{
-		"status":     StatusPending,
-		"request_id": d.Request.ID,
-		"risk":       d.Risk.String(),
-		"input":      args,
-		"message":    "承認者の承認を待っている。承認されたら依頼者が実行する",
-	}, nil
+	return nil, fmt.Errorf("actionexec: 知らない判定 %q のため実行しない", d.Outcome)
 }
 
 // StatusPending はツールの結果で承認待ちを表す。
