@@ -55,11 +55,15 @@ func Coded(err error) error {
 	case errors.Is(err, approval.ErrNotFound):
 		return liberrors.Wrap(liberrors.CodeNotFound, err, "%s", err.Error())
 	case errors.Is(err, approval.ErrNotYours), errors.Is(err, approval.ErrSelfApproval),
-		errors.Is(err, approval.ErrNotApprover), errors.Is(err, approval.ErrNotRequester):
+		errors.Is(err, approval.ErrNotApprover), errors.Is(err, approval.ErrNotRequester),
+		errors.Is(err, approval.ErrNotStopper):
 		return liberrors.Wrap(liberrors.CodePermissionDeny, err, "%s", err.Error())
 	case errors.Is(err, approval.ErrNotPending), errors.Is(err, approval.ErrNotApproved),
-		errors.Is(err, approval.ErrExpired), errors.Is(err, approval.ErrForbiddenRisk):
+		errors.Is(err, approval.ErrExpired), errors.Is(err, approval.ErrForbiddenRisk),
+		errors.Is(err, approval.ErrHalted):
 		return liberrors.Wrap(liberrors.CodeFailedPrecond, err, "%s", err.Error())
+	case errors.Is(err, approval.ErrHaltFile):
+		return liberrors.Wrap(liberrors.CodeInternal, err, "%s", err.Error())
 	}
 	return err
 }
@@ -74,13 +78,18 @@ func DefaultRules() map[string]approval.Rule {
 	}
 }
 
-// NewLocalFromEnv はプロセス内の承認窓口を作る。承認者は ACTION_APPROVERS（カンマ区切り）で決める。
+// NewLocalFromEnv が読む環境変数の意味は、cmd/action-server の冒頭に書く。
 func NewLocalFromEnv() Local {
-	var approvers []string
-	for a := range strings.SplitSeq(os.Getenv("ACTION_APPROVERS"), ",") {
-		if a = strings.TrimSpace(a); a != "" {
-			approvers = append(approvers, a)
+	return Local{Service: approval.NewService(DefaultRules(), usersFromEnv("ACTION_APPROVERS"), time.Hour).
+		WithBrake(usersFromEnv("ACTION_STOPPERS"), os.Getenv("ACTION_HALT_FILE"))}
+}
+
+func usersFromEnv(key string) []string {
+	var users []string
+	for u := range strings.SplitSeq(os.Getenv(key), ",") {
+		if u = strings.TrimSpace(u); u != "" {
+			users = append(users, u)
 		}
 	}
-	return Local{Service: approval.NewService(DefaultRules(), approvers, time.Hour)}
+	return users
 }

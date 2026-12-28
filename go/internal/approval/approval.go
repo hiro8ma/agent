@@ -81,10 +81,14 @@ type Service struct {
 	rules     map[string]Rule
 	approvers []string
 	ttl       time.Duration
+	stoppers  []string
+	haltFile  string
 
 	mu       sync.Mutex
 	requests map[string]*Request
 	log      []AuditEntry
+	manual   *Halt // Halt で止めた停止。ファイルに残せなくても効かせる
+	halt     *Halt // 今の停止。ファイルによるものも含む
 }
 
 // NewService は tool 名ごとのルールと、高リスクを承認できる利用者と、承認の有効期限を受ける。
@@ -113,6 +117,15 @@ func Digest(tool string, args map[string]any) (string, error) {
 
 // Open は承認依頼を作る。
 func (s *Service) Open(requester, tool string, args map[string]any, risk Risk) (*Request, error) {
+	s.lock()
+	defer s.mu.Unlock()
+	if h := s.refuseLocked("", requester, tool); h != nil {
+		return nil, h
+	}
+	return s.openLocked(requester, tool, args, risk)
+}
+
+func (s *Service) openLocked(requester, tool string, args map[string]any, risk Risk) (*Request, error) {
 	if risk == Forbidden {
 		return nil, ErrForbiddenRisk
 	}
@@ -125,16 +138,14 @@ func (s *Service) Open(requester, tool string, args map[string]any, risk Risk) (
 		ID: newID(), Tool: tool, Args: args, Digest: digest, Requester: requester, Risk: risk,
 		Status: Pending, CreatedAt: now, ExpiresAt: now.Add(s.ttl),
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	s.requests[r.ID] = r
 	s.auditLocked(r.ID, "open", requester, tool+" "+risk.String())
 	return r, nil
 }
 
-// Decide は承認者の判断を記録する。
+// Decide は承認者の判断を記録する。停止中の承認は、再開の直後に実行できてしまうので断る。
 func (s *Service) Decide(approver, id string, approve bool) error {
-	s.mu.Lock()
+	s.lock()
 	defer s.mu.Unlock()
 	r, ok := s.requests[id]
 	switch {
@@ -150,6 +161,11 @@ func (s *Service) Decide(approver, id string, approve bool) error {
 		return ErrSelfApproval
 	case r.Risk == High && !slices.Contains(s.approvers, approver):
 		return ErrNotApprover
+	}
+	if approve {
+		if h := s.refuseLocked(id, approver, "approve"); h != nil {
+			return h
+		}
 	}
 	r.Approver = approver
 	r.Status = Rejected
@@ -168,8 +184,11 @@ func (s *Service) Consume(requester, tool string, args map[string]any) (bool, er
 		return false, err
 	}
 	now := time.Now()
-	s.mu.Lock()
+	s.lock()
 	defer s.mu.Unlock()
+	if h := s.refuseLocked("", requester, tool); h != nil {
+		return false, h
+	}
 	for _, r := range s.requests {
 		if r.Status == Approved && r.Digest == digest && r.Requester == requester && now.Before(r.ExpiresAt) {
 			r.Status = Used
@@ -182,7 +201,7 @@ func (s *Service) Consume(requester, tool string, args map[string]any) (bool, er
 
 // Get は承認依頼を返す。
 func (s *Service) Get(id string) (Request, error) {
-	s.mu.Lock()
+	s.lock()
 	defer s.mu.Unlock()
 	r, ok := s.requests[id]
 	if !ok {

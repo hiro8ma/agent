@@ -44,6 +44,13 @@ const (
 	ActionServiceListRequestsProcedure = "/action.v1.ActionService/ListRequests"
 	// ActionServiceListAuditProcedure is the fully-qualified name of the ActionService's ListAudit RPC.
 	ActionServiceListAuditProcedure = "/action.v1.ActionService/ListAudit"
+	// ActionServiceHaltProcedure is the fully-qualified name of the ActionService's Halt RPC.
+	ActionServiceHaltProcedure = "/action.v1.ActionService/Halt"
+	// ActionServiceResumeProcedure is the fully-qualified name of the ActionService's Resume RPC.
+	ActionServiceResumeProcedure = "/action.v1.ActionService/Resume"
+	// ActionServiceGetHaltStatusProcedure is the fully-qualified name of the ActionService's
+	// GetHaltStatus RPC.
+	ActionServiceGetHaltStatusProcedure = "/action.v1.ActionService/GetHaltStatus"
 )
 
 // ActionServiceClient is a client for the action.v1.ActionService service.
@@ -56,6 +63,11 @@ type ActionServiceClient interface {
 	Take(context.Context, *connect.Request[v1.TakeRequest]) (*connect.Response[v1.TakeResponse], error)
 	ListRequests(context.Context, *connect.Request[v1.ListRequestsRequest]) (*connect.Response[v1.ListRequestsResponse], error)
 	ListAudit(context.Context, *connect.Request[v1.ListAuditRequest]) (*connect.Response[v1.ListAuditResponse], error)
+	// 非常停止。承認済みで未実行の依頼も承認待ちに戻す。承認者と止める役の利用者が呼べる。エージェントのツールには出さない
+	Halt(context.Context, *connect.Request[v1.HaltRequest]) (*connect.Response[v1.HaltResponse], error)
+	// 停止を解く。承認者だけが呼べる。エージェントのツールには出さない
+	Resume(context.Context, *connect.Request[v1.ResumeRequest]) (*connect.Response[v1.ResumeResponse], error)
+	GetHaltStatus(context.Context, *connect.Request[v1.GetHaltStatusRequest]) (*connect.Response[v1.GetHaltStatusResponse], error)
 }
 
 // NewActionServiceClient constructs a client for the action.v1.ActionService service. By default,
@@ -99,16 +111,37 @@ func NewActionServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(actionServiceMethods.ByName("ListAudit")),
 			connect.WithClientOptions(opts...),
 		),
+		halt: connect.NewClient[v1.HaltRequest, v1.HaltResponse](
+			httpClient,
+			baseURL+ActionServiceHaltProcedure,
+			connect.WithSchema(actionServiceMethods.ByName("Halt")),
+			connect.WithClientOptions(opts...),
+		),
+		resume: connect.NewClient[v1.ResumeRequest, v1.ResumeResponse](
+			httpClient,
+			baseURL+ActionServiceResumeProcedure,
+			connect.WithSchema(actionServiceMethods.ByName("Resume")),
+			connect.WithClientOptions(opts...),
+		),
+		getHaltStatus: connect.NewClient[v1.GetHaltStatusRequest, v1.GetHaltStatusResponse](
+			httpClient,
+			baseURL+ActionServiceGetHaltStatusProcedure,
+			connect.WithSchema(actionServiceMethods.ByName("GetHaltStatus")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // actionServiceClient implements ActionServiceClient.
 type actionServiceClient struct {
-	authorize    *connect.Client[v1.AuthorizeRequest, v1.AuthorizeResponse]
-	decide       *connect.Client[v1.DecideRequest, v1.DecideResponse]
-	take         *connect.Client[v1.TakeRequest, v1.TakeResponse]
-	listRequests *connect.Client[v1.ListRequestsRequest, v1.ListRequestsResponse]
-	listAudit    *connect.Client[v1.ListAuditRequest, v1.ListAuditResponse]
+	authorize     *connect.Client[v1.AuthorizeRequest, v1.AuthorizeResponse]
+	decide        *connect.Client[v1.DecideRequest, v1.DecideResponse]
+	take          *connect.Client[v1.TakeRequest, v1.TakeResponse]
+	listRequests  *connect.Client[v1.ListRequestsRequest, v1.ListRequestsResponse]
+	listAudit     *connect.Client[v1.ListAuditRequest, v1.ListAuditResponse]
+	halt          *connect.Client[v1.HaltRequest, v1.HaltResponse]
+	resume        *connect.Client[v1.ResumeRequest, v1.ResumeResponse]
+	getHaltStatus *connect.Client[v1.GetHaltStatusRequest, v1.GetHaltStatusResponse]
 }
 
 // Authorize calls action.v1.ActionService.Authorize.
@@ -136,6 +169,21 @@ func (c *actionServiceClient) ListAudit(ctx context.Context, req *connect.Reques
 	return c.listAudit.CallUnary(ctx, req)
 }
 
+// Halt calls action.v1.ActionService.Halt.
+func (c *actionServiceClient) Halt(ctx context.Context, req *connect.Request[v1.HaltRequest]) (*connect.Response[v1.HaltResponse], error) {
+	return c.halt.CallUnary(ctx, req)
+}
+
+// Resume calls action.v1.ActionService.Resume.
+func (c *actionServiceClient) Resume(ctx context.Context, req *connect.Request[v1.ResumeRequest]) (*connect.Response[v1.ResumeResponse], error) {
+	return c.resume.CallUnary(ctx, req)
+}
+
+// GetHaltStatus calls action.v1.ActionService.GetHaltStatus.
+func (c *actionServiceClient) GetHaltStatus(ctx context.Context, req *connect.Request[v1.GetHaltStatusRequest]) (*connect.Response[v1.GetHaltStatusResponse], error) {
+	return c.getHaltStatus.CallUnary(ctx, req)
+}
+
 // ActionServiceHandler is an implementation of the action.v1.ActionService service.
 type ActionServiceHandler interface {
 	// 操作を自動で実行してよいか、承認を待つか、拒否するかを決める。承認を待つなら依頼を作る
@@ -146,6 +194,11 @@ type ActionServiceHandler interface {
 	Take(context.Context, *connect.Request[v1.TakeRequest]) (*connect.Response[v1.TakeResponse], error)
 	ListRequests(context.Context, *connect.Request[v1.ListRequestsRequest]) (*connect.Response[v1.ListRequestsResponse], error)
 	ListAudit(context.Context, *connect.Request[v1.ListAuditRequest]) (*connect.Response[v1.ListAuditResponse], error)
+	// 非常停止。承認済みで未実行の依頼も承認待ちに戻す。承認者と止める役の利用者が呼べる。エージェントのツールには出さない
+	Halt(context.Context, *connect.Request[v1.HaltRequest]) (*connect.Response[v1.HaltResponse], error)
+	// 停止を解く。承認者だけが呼べる。エージェントのツールには出さない
+	Resume(context.Context, *connect.Request[v1.ResumeRequest]) (*connect.Response[v1.ResumeResponse], error)
+	GetHaltStatus(context.Context, *connect.Request[v1.GetHaltStatusRequest]) (*connect.Response[v1.GetHaltStatusResponse], error)
 }
 
 // NewActionServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -185,6 +238,24 @@ func NewActionServiceHandler(svc ActionServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(actionServiceMethods.ByName("ListAudit")),
 		connect.WithHandlerOptions(opts...),
 	)
+	actionServiceHaltHandler := connect.NewUnaryHandler(
+		ActionServiceHaltProcedure,
+		svc.Halt,
+		connect.WithSchema(actionServiceMethods.ByName("Halt")),
+		connect.WithHandlerOptions(opts...),
+	)
+	actionServiceResumeHandler := connect.NewUnaryHandler(
+		ActionServiceResumeProcedure,
+		svc.Resume,
+		connect.WithSchema(actionServiceMethods.ByName("Resume")),
+		connect.WithHandlerOptions(opts...),
+	)
+	actionServiceGetHaltStatusHandler := connect.NewUnaryHandler(
+		ActionServiceGetHaltStatusProcedure,
+		svc.GetHaltStatus,
+		connect.WithSchema(actionServiceMethods.ByName("GetHaltStatus")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/action.v1.ActionService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ActionServiceAuthorizeProcedure:
@@ -197,6 +268,12 @@ func NewActionServiceHandler(svc ActionServiceHandler, opts ...connect.HandlerOp
 			actionServiceListRequestsHandler.ServeHTTP(w, r)
 		case ActionServiceListAuditProcedure:
 			actionServiceListAuditHandler.ServeHTTP(w, r)
+		case ActionServiceHaltProcedure:
+			actionServiceHaltHandler.ServeHTTP(w, r)
+		case ActionServiceResumeProcedure:
+			actionServiceResumeHandler.ServeHTTP(w, r)
+		case ActionServiceGetHaltStatusProcedure:
+			actionServiceGetHaltStatusHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -224,4 +301,16 @@ func (UnimplementedActionServiceHandler) ListRequests(context.Context, *connect.
 
 func (UnimplementedActionServiceHandler) ListAudit(context.Context, *connect.Request[v1.ListAuditRequest]) (*connect.Response[v1.ListAuditResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("action.v1.ActionService.ListAudit is not implemented"))
+}
+
+func (UnimplementedActionServiceHandler) Halt(context.Context, *connect.Request[v1.HaltRequest]) (*connect.Response[v1.HaltResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("action.v1.ActionService.Halt is not implemented"))
+}
+
+func (UnimplementedActionServiceHandler) Resume(context.Context, *connect.Request[v1.ResumeRequest]) (*connect.Response[v1.ResumeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("action.v1.ActionService.Resume is not implemented"))
+}
+
+func (UnimplementedActionServiceHandler) GetHaltStatus(context.Context, *connect.Request[v1.GetHaltStatusRequest]) (*connect.Response[v1.GetHaltStatusResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("action.v1.ActionService.GetHaltStatus is not implemented"))
 }
