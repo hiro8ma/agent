@@ -23,9 +23,10 @@ from pydantic_ai.models import Model
 SYSTEM_PROMPT = (
     "You are an inventory planner. Given a stock keeping unit, decide whether to "
     "reorder. Always call the get_stock tool to read current stock and the reorder "
-    "threshold before deciding. Reorder when on-hand stock is at or below the "
-    "threshold. Choose a reorder quantity that brings stock back to roughly twice "
-    "the threshold. Keep the reason to one sentence."
+    "threshold before deciding. Reorder when available is at or below the "
+    "threshold. Choose a reorder quantity that brings available back to roughly twice "
+    "the threshold. Use available as returned, even when it is negative; on_hand and "
+    "reserved are only for explaining the reason. Keep the reason to one sentence."
 )
 
 
@@ -42,6 +43,11 @@ class ReorderDecision(BaseModel):
 class StockRecord:
     on_hand: int
     threshold: int
+    reserved: int = 0
+
+    @property
+    def available(self) -> int:
+        return self.on_hand - self.reserved
 
 
 @dataclass
@@ -59,6 +65,7 @@ def _default_warehouse() -> dict[str, StockRecord]:
     return {
         "widget-a": StockRecord(on_hand=4, threshold=10),
         "widget-b": StockRecord(on_hand=120, threshold=30),
+        "widget-c": StockRecord(on_hand=100, reserved=80, threshold=30),
         "gizmo-x": StockRecord(on_hand=10, threshold=10),
     }
 
@@ -78,10 +85,15 @@ def build_agent(model: Model) -> Agent[InventoryDeps, ReorderDecision]:
 
     @agent.tool
     def get_stock(ctx: RunContext[InventoryDeps], item: str) -> dict[str, int]:
-        """Return current on-hand stock and reorder threshold for an SKU."""
+        """Return stock for an SKU. Compare available, not on_hand, with threshold."""
         record = ctx.deps.warehouse.get(item)
         if record is None:
             raise ModelRetry(f"unknown item {item!r}; valid items: {sorted(ctx.deps.warehouse)}")
-        return {"on_hand": record.on_hand, "threshold": record.threshold}
+        return {
+            "available": record.available,
+            "threshold": record.threshold,
+            "on_hand": record.on_hand,
+            "reserved": record.reserved,
+        }
 
     return agent

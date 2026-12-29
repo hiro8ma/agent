@@ -7,6 +7,9 @@ PydanticAI で書いた比較対象。フレームワークが変わっても残
 ## inventory エージェント
 
 在庫の再発注を判断し、型安全な構造化結果を返す。
+判断に使うのは倉庫にある数（`on_hand`）ではなく、他の注文に確保済みの数（`reserved`）を引いた
+`available`。定義は `StockRecord.available` の1か所だけに置く。
+確保済みが倉庫の数を超えると `available` は負になり、不足分も発注数に入る。
 
 PydanticAI の 3 機構:
 
@@ -27,12 +30,13 @@ uv sync
 # オフライン（キー不要）。FunctionModel が tool → 判断 → 構造化出力を再現
 uv run python bin/inventory.py --query widget-a
 uv run python bin/inventory.py --query widget-b   # 在庫潤沢 → 発注なし
+uv run python bin/inventory.py --query widget-c   # 倉庫に100、確保済み80 → 要発注
 
 # 実 LLM（OPENAI_API_KEY を設定すると自動で切り替わる）
 OPENAI_API_KEY=... uv run python bin/inventory.py --query gizmo-x
 ```
 
-既知 SKU: `widget-a`（要発注）/ `widget-b`（潤沢）/ `gizmo-x`（しきい値ちょうど）。
+既知 SKU: `widget-a`（要発注）/ `widget-b`（潤沢）/ `widget-c`（大半が確保済み）/ `gizmo-x`（しきい値ちょうど）。
 
 ## オフライン動作
 

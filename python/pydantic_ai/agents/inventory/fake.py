@@ -55,14 +55,17 @@ def _respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         # まだ在庫を見ていない → get_stock を呼ぶ
         return ModelResponse(parts=[ToolCallPart("get_stock", {"item": item})])
 
-    on_hand = stock["on_hand"]
+    available = stock["available"]
     threshold = stock["threshold"]
-    reorder = on_hand <= threshold
-    quantity = max(0, 2 * threshold - on_hand) if reorder else 0
+    reorder = available <= threshold
+    quantity = max(0, 2 * threshold - available) if reorder else 0
+    stock_summary = (
+        f"available {available} (on-hand {stock['on_hand']}, reserved {stock['reserved']})"
+    )
     reason = (
-        f"on-hand {on_hand} <= threshold {threshold}, restock to ~2x threshold"
+        f"{stock_summary} <= threshold {threshold}, restock to ~2x threshold"
         if reorder
-        else f"on-hand {on_hand} above threshold {threshold}, no action"
+        else f"{stock_summary} above threshold {threshold}, no action"
     )
 
     decision = {
