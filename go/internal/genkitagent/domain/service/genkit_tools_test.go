@@ -17,6 +17,13 @@ func (g fixedGate) Authorize(context.Context, string, map[string]any) (*model.Ac
 	return &g.decision, nil
 }
 
+// unshippedOrders は UpdatePaymentMethod を持たず、実行に進んだら panic で落ちる。
+type unshippedOrders struct{ externalservice.OrderService }
+
+func (unshippedOrders) GetOrder(_ context.Context, orderID string) (*model.Order, error) {
+	return &model.Order{ID: orderID}, nil
+}
+
 func TestRequestPaymentChangeDoesNotExecute(t *testing.T) {
 	t.Parallel()
 	testCases := map[string]struct {
@@ -32,8 +39,7 @@ func TestRequestPaymentChangeDoesNotExecute(t *testing.T) {
 	for tn, tc := range testCases {
 		t.Run(tn, func(t *testing.T) {
 			t.Parallel()
-			// 注文のサービスを渡さず、実行に進んだら panic で落ちるようにする。
-			out, err := requestPaymentChange(t.Context(), fixedGate{decision: tc.decision}, nil, "ord-001", "クレジットカード")
+			out, err := requestPaymentChange(t.Context(), fixedGate{decision: tc.decision}, unshippedOrders{}, "ord-001", "クレジットカード")
 			if (err != nil) != tc.wantErr {
 				t.Fatalf("err = %v, 結果 = %v", err, out)
 			}

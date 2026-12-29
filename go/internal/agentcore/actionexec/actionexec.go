@@ -18,6 +18,17 @@ func RequestPaymentChange(ctx context.Context, gate action.Gate, orders agentcor
 	if orderID == "" || method == "" {
 		return map[string]any{"status": "error", "message": "orderId と paymentMethod が要る"}, nil
 	}
+	// 承認者の手間を省くだけの確認。承認を待つ間にも出荷されるので、更新の側の確認は省けない。
+	order, err := orders.GetOrder(ctx, orderID)
+	if err != nil {
+		return nil, err
+	}
+	if order.Shipped {
+		return map[string]any{
+			"status":  "already_shipped",
+			"message": "出荷済みの注文の支払い方法は変えられない。この依頼は実行も登録もしていない",
+		}, nil
+	}
 	args := map[string]any{"orderId": orderID, "paymentMethod": method}
 	d, err := gate.Authorize(ctx, action.ToolUpdatePaymentMethod, args)
 	if err != nil {

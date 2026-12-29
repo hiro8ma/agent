@@ -8,6 +8,7 @@ import (
 
 	"github.com/hiro8ma/agent/go/internal/genkitagent/domain/externalservice"
 	"github.com/hiro8ma/agent/go/internal/genkitagent/domain/model"
+	"github.com/hiro8ma/agent/go/internal/lib/liberrors"
 )
 
 type Orders struct {
@@ -22,6 +23,7 @@ func NewOrders() *Orders {
 		orders: map[string]model.Order{
 			"ord-001": {ID: "ord-001", CustomerName: "山田太郎", PaymentMethod: "銀行振込", AmountJPY: 128000},
 			"ord-002": {ID: "ord-002", CustomerName: "佐藤花子", PaymentMethod: "クレジットカード", AmountJPY: 39800},
+			"ord-003": {ID: "ord-003", CustomerName: "鈴木一郎", PaymentMethod: "銀行振込", AmountJPY: 54000, Shipped: true},
 		},
 	}
 }
@@ -42,6 +44,9 @@ func (s *Orders) UpdatePaymentMethod(_ context.Context, orderID, paymentMethod s
 	o, ok := s.orders[orderID]
 	if !ok {
 		return nil, fmt.Errorf("order %s not found", orderID)
+	}
+	if o.Shipped {
+		return nil, liberrors.Newf(liberrors.CodeFailedPrecond, "注文 %s は出荷済みのため支払い方法を変えられない", orderID)
 	}
 	o.PaymentMethod = paymentMethod
 	s.orders[orderID] = o

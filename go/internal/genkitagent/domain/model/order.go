@@ -5,4 +5,5 @@ type Order struct {
 	CustomerName  string `json:"customerName"`
 	PaymentMethod string `json:"paymentMethod"`
 	AmountJPY     int    `json:"amountJpy"`
+	Shipped       bool   `json:"-"`
 }

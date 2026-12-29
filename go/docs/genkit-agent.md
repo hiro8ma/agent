@@ -13,7 +13,7 @@ genkit / ADK / genai の 3 スタックで同じものを作り比べる計画�
 | 役割別エージェント | `Definition`（system prompt + ツールの組合せ）× Registry。research / operations の 2 体 | Definition を増やすだけ |
 | データストア | `search_knowledge` ツール + `adapter/infrastructure/inmemory`（インメモリのキーワード検索）。`knowledgepgvector` / `knowledgebm25` / `knowledgeclient` に差し替えられる | Vertex AI Search / RAG Engine / pgvector |
 | MCP（外部システム接続） | `MCP_SERVER_URL` を設定すると Streamable HTTP で接続しツールを自動登録（genkit plugins/mcp） | 任意の MCP サーバー（../../mcp/ のサーバー群など） |
-| 承認付き実行 | 書き込み系ツールは承認待ち登録のみ → `ExecuteConfirmedToolCall` で人間承認後に実行。取り出しは一度きりで二重実行防止 | Propose→Verify→Authorize→Execute の Authorize 部分 |
+| 承認付き実行 | 書き込み系ツールは承認待ち登録のみ → `ExecuteConfirmedToolCall` で人間承認後に実行。取り出しは一度きりで二重実行防止。出荷済みの注文（見本は `ord-003`）は、依頼の時と実行の時に断る。実行の時に断られた承認は使用済みになり、頼み直す | Propose→Verify→Authorize→Execute の Authorize 部分 |
 | ログ / メトリクス | `chat_completed` 構造化ログ（レイテンシ・トークン・ツール数） | Cloud Logging → BigQuery sink |
 | Web 検索 | 未実装 | MCP 経由の Web 検索ツールで代替可 |
 | Agent Skills（手順書の遅延ロード） | `SKILLS_DIR` を設定すると SKILL.md をスキャンし、メタデータだけ system prompt に注入。本文は `use_skill` 呼び出し時にロード（genkit v1.11 の `middleware.Skills`） | スキルディレクトリを増やすだけ |
